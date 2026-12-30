@@ -206,7 +206,7 @@ assumption about the surfaces. The actual coefficient is unknown.
 ### Transfer between two gates
 
 ```sh
-python tests/dynamics.py --friction .35 --pivot-drag .12 --reports build/moving-levers machines/chain machines/add1
+python tests/dynamics.py --cycles 10 --friction .35 --pivot-drag .12 --reports build/moving-levers machines/chain machines/add1
 ```
 
 In this test each lever turns on its pivot and pushes the carriage
@@ -218,19 +218,19 @@ during cranking fails the test. The model assumes straight tracks and
 pivots. It omits carriage yaw, pin tilt and local bending.
 
 The last stage can only read the AND gate through two intermediate bars.
-The model measures the centres of R2.0 and R2.1 at READ. All eight inputs
-were tried three times per model. The false and true bars were mutually
-exclusive in every turn, and XOR produced the expected flag for both Z
-positions.
+The model measures the centres of R2.0 and R2.1 at READ. For each of the
+eight settings, the crank made three turns with fixed selectors and ten
+with moving selectors. Exactly one of the two bars rose above the 10 mm
+threshold on every turn. XOR produced the expected flag for both Z positions.
 
 | Model | Turns | Smallest high on the AND bars | Smallest high on S0 |
 |---|---:|---:|---:|
 | [Fixed selectors, μ = 0.20](dynamics/chain.csv) | 24 | 19.697 mm | 17.657 mm |
-| [Moving selectors, μ = 0.35](dynamics/chain-moving.csv) | 24 | 19.858 mm | 17.843 mm |
+| [Moving selectors, μ = 0.35](dynamics/chain-moving.csv) | 80 | 19.858 mm | 17.843 mm |
 
-In the second run, peak carriage movement was 0.7107 mm and the largest
-pin lift was 0.0402 mm. Under the same conditions the [one-bit
-adder](dynamics/add1-moving.csv) passed all 12 turns. Its smallest
+In the second run, peak carriage movement was 0.7121 mm and the largest
+pin lift was 0.0474 mm. Under the same conditions the [one-bit
+adder](dynamics/add1-moving.csv) passed all 40 turns. Its smallest
 high was 20.331 mm and the largest pin lift was 0.0136 mm.
 
 ### Changing settings between turns

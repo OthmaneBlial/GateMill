@@ -24,7 +24,7 @@ of lateral clearance at the stops.
 
 The [two-gate contact trials](../validation/README.md#transfer-between-two-gates)
 also track the two intermediate bars with gravity and friction. Across
-48 model turns the raised branch always passed the 10 mm threshold and
+104 model turns the raised branch always passed the 10 mm threshold and
 the other branch stayed below it.
 
 ## Drive decision
