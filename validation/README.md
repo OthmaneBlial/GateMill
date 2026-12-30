@@ -142,3 +142,42 @@ positions.
 | [Moving selectors, μ = 0.35](dynamics/chain-moving.csv) | 24 | 19.829 mm | 17.812 mm |
 
 The largest simulated carriage movement in the second run was 0.1269 mm.
+
+### Four-bit lever retention
+
+```sh
+python tests/dynamics.py --focused --friction .35 --pivot-drag .12 --reports build/moving-levers machines/add4
+```
+
+All eight levers and carriages can move in this run. Each row summarises
+three consecutive full turns starting from one setting. [The per-turn
+record](dynamics/add4-moving.csv) retains all five individual heights.
+Drift is the largest departure from an initial stop at any point in a
+turn, across all eight selectors.
+
+| A + B | Flags S4…S0 | Smallest high | Peak selector drift |
+|---|---|---:|---:|
+| 0 + 0 | `00000` | None | 0.0262 mm |
+| 7 + 5 | `01100` | 14.479 mm | 0.3998 mm |
+| 15 + 1 | `10000` | 14.196 mm | 0.4286 mm |
+| 15 + 15 | `11110` | 13.671 mm | 0.4389 mm |
+| 14 + 15 | `11101` | 13.406 mm | 0.5285 mm |
+
+A **negative control** with zero pivot drag on 14 + 15 still read 29
+on the first turn but failed the 1 mm limit. A selector moved 4.21 mm.
+To reproduce that failure, run the following from the root with the QA
+environment active. The expected outcome is a selector drift assertion.
+
+```sh
+PYTHONPATH=tests python - <<'PY'
+from pathlib import Path
+from dynamics import Machine, run
+m = Machine(Path('machines/add4'))
+case = next(r for r in m.cases if (r['a'], r['b']) == ('14', '15'))
+list(run(m, case, friction=.35, reps=1, drag=0))
+PY
+```
+
+The [solver's friction model](https://mujoco.readthedocs.io/en/3.4.0/modeling.html#preventing-slip)
+allows some slip. These values depend on the assumed contact parameters.
+Check the witness marks on the actual carriage at every turn.

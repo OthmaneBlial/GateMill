@@ -86,6 +86,13 @@ D2 of the four-bit adder. Build all levels in the same order.
 
 ![The short end sits in the fork on the left. The wider grip on the right is pushed inward for zero.](images/fork.jpg)
 
+   The [moving-lever model](../validation/README.md#four-bit-lever-retention)
+   assumes 0.12 N·m of resisting torque at each pivot. This corresponds
+   to 2.4 N applied tangentially at 50 mm on an unloaded lever. It is
+   a starting point for a drag test. Do not use it as the nut tightening
+   torque. Put witness marks on each carriage and frame. Investigate any
+   visible drift and reject a shift of 1 mm or more.
+
 4. At the lever side, push the wide grip **towards the frame for 0**.
    Pull it **out for 1**. The carriage moves the other way. Check that
    both stops are reached and mark them. Return to 0.

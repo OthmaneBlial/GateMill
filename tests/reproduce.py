@@ -68,6 +68,7 @@ def verify(tmp):
         check(out, tmp/'motion')
         if name == 'add4':
             contact_report(out, '-friction-035', focused=True)
+            contact_report(out, '-moving', focused=True)
         else:
             contact_report(out)
         if name == 'chain':

@@ -68,6 +68,24 @@ R a moving bar. The first number is the level, counting from zero. The
 number after a dot on R is its slot. All placements refer to SET with
 every input at zero. Rotate a print first about X, then Z, then translate.
 
+### Follow a carry by hand
+
+Start at R0.0. In the contact list, follow a row if its driving bar
+is up and its selector matches the listed state. Every matching row
+transmits the pulse, including both branches when two teeth line up.
+Here are the bars that should rise in each slice for two inputs.
+
+| Bit | 7 + 5 | 15 + 1 |
+|---|---|---|
+| 0 | R1.0 → R2.1 | R1.0 → R2.1 |
+| 1 | R3.2 → R4.1 | R3.2 → R4.1 |
+| 2 | R5.2 → R6.1 and **R6.2** | R5.2 → R6.1 |
+| 3 | R7.0 → **R8.2** | R7.2 → **R8.1** |
+
+The bold entries are visible flags. For 7 + 5, R6.2 contributes 4 and
+R8.2 contributes 8. For 15 + 1 only R8.1 rises at the display, contributing
+16. If this carry is lost, check R2.1, R4.1 and R6.1 in order.
+
 ## Why the middle lane matters
 
 A long carry can load one end of a bar while its drive point is near the
