@@ -225,11 +225,12 @@ def check(path, reports):
     flags = sorted(m.markers, key=m.markers.get)
     rng = np.random.default_rng(42)
     has_z = 'z' in m.cases[0]
-    assert len({tuple(case.values()) for case in m.cases}) == len(m.cases) == 2**len(m.inputs)
+    controls = set()
     for case in m.cases:
         a, b = int(case['a']), int(case['b'])
         switches = {d: int(case[name[0].lower()]) >> int(name[1:]) & 1
                     for d, name in m.inputs.items()}
+        controls.add(tuple(switches[d] for d in sorted(switches)))
         peak = propagate(m, contacts, switches, 23)
         read = propagate(m, contacts, switches, float(lifts[180]))
         assert not any(propagate(m, contacts, switches, 0).values())
@@ -239,6 +240,7 @@ def check(path, reports):
         inputs = [a, b, int(case['z'])] if has_z else [a, b]
         minimum = repeat(m, contacts, switches, lifts, rng)
         readings.append([*inputs, result, *[read.get(k, 0) for k in flags], 20, minimum])
+    assert len(controls) == len(m.cases) == 2**len(m.inputs)
     checks = sweep(m, pairs, states)
     reports.mkdir(parents=True, exist_ok=True)
     with (reports/f'{path.name}.csv').open('w', newline='') as f:

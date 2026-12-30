@@ -60,6 +60,13 @@ skirt. It discards the temporary G-code. No printer connection or
 firmware is involved. These paths do not test bed adhesion, bridging,
 dimensional accuracy or strength. Reslice with a calibrated printer profile.
 
+| Build | Distinct models | Copies | Estimated 1.75 mm filament |
+|---|---:|---:|---:|
+| [AND](printing/and.csv) | 14 | 33 | 205.5 m |
+| [AND → XOR](printing/chain.csv) | 17 | 42 | 263.4 m |
+| [One bit](printing/add1.csv) | 15 | 34 | 209.4 m |
+| [Four bits](printing/add4.csv) | 20 | 94 | 578.7 m |
+
 ## Contact dynamics
 
 ```sh
@@ -108,3 +115,28 @@ At 0.35 friction, [all 15 simulated turns](dynamics/add4-friction-035.csv)
 returned the expected sums. The smallest high was 13.409 mm, compared
 with a 10 mm read threshold. This tests five settings under one more
 assumption about the surfaces. The actual coefficient is unknown.
+
+### Transfer between two gates
+
+```sh
+python tests/dynamics.py --friction .35 --pivot-drag .12 --reports build/moving-levers machines/chain
+```
+
+In this test each input carriage moves along its track, each lever turns
+on its pivot and the two interact through contact at the fork. The assumed
+pivot friction resists rotation with up to 0.12 N·m. The solver rejects a
+carriage that moves 1 mm or more from its selected stop. The model still
+constrains the tracks and the pivot axes to be straight.
+
+The last stage can only read the AND gate through two intermediate bars.
+The model measures the centres of R2.0 and R2.1 at READ. All eight inputs
+were tried three times per model. The false and true bars were mutually
+exclusive in every turn, and XOR produced the expected flag for both Z
+positions.
+
+| Model | Turns | Smallest high on the AND bars | Smallest high on S0 |
+|---|---:|---:|---:|
+| [Fixed selectors, μ = 0.20](dynamics/chain.csv) | 24 | 19.693 mm | 17.657 mm |
+| [Moving selectors, μ = 0.35](dynamics/chain-moving.csv) | 24 | 19.829 mm | 17.812 mm |
+
+The largest simulated carriage movement in the second run was 0.1269 mm.

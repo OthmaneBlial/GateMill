@@ -22,6 +22,11 @@ With Z set low only R2.1 lifts R3.2. With Z set high only R2.0 lifts it.
 The active tooth overlaps 56 mm² and the nearest inactive tooth has 2.5 mm
 of lateral clearance at the stops.
 
+The [two-gate contact trials](../validation/README.md#transfer-between-two-gates)
+also track the two intermediate bars with gravity and friction. Across
+48 model turns the raised branch always passed the 10 mm threshold and
+the other branch stayed below it.
+
 ## Drive decision
 
 Both logic values can transmit the same positive stroke. This permits one
