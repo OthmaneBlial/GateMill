@@ -62,3 +62,20 @@ D is the stationary deck, G the guided carriage, L the lever, K a keeper and
 R a moving bar. The first number is the level, counting from zero. The
 number after a dot on R is its slot. All placements refer to SET with
 every input at zero. Rotate a print first about X, then Z, then translate.
+
+## Why the middle lane matters
+
+A long carry can load one end of a bar while its drive point is near the
+other end. We placed the propagate path in the middle slot. Before changing
+the shoe shape, the peak calculated input force at an assumed friction
+coefficient of 0.30 dropped from 21.81 N with the [first layout](https://github.com/OthmaneBlial/GateMill/tree/07b3f13/machines/add4)
+to 9.95 N after the swap. Both calculations used all 256 settings.
+
+[The sensitivity model](../tests/load.py) treats each STL as solid material
+at 1.25 g/cm³, with a pair of opposed guide reactions separated by 41 mm.
+It adds weight and downstream loads, then solves for the force required
+to balance their moment and slide against both contacts. The drive force
+acts at the centre of the cam flat. The coefficient, density, load points
+and engagement are assumptions. This comparison guides placement. Measuring
+crank torque requires real parts, the printed infill distribution, guide
+friction, flex and the rotating cam contact.

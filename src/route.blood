@@ -59,7 +59,9 @@ fn route(n: Net) -> Vec<Layer> {
                 let key = n.cell(i,a,0,r.slot) + 4*n.cell(i,a,1,r.slot)
                 let j = classes.index_of(key) ?? classes.len()
                 assert j < 3
-                r.teeth |= tooth(level,j,a)
+                // Centre the propagate path to reduce off-axis loading in a long carry.
+                let slot = if n.bits[i].carry.is_some() && j < 2 { 1-j } else { j }
+                r.teeth |= tooth(level,slot,a)
                 if j == classes.len() {
                     classes.push(key)
                     let mask = 0u64
@@ -68,7 +70,7 @@ fn route(n: Net) -> Vec<Layer> {
                         if !last || value >= 2 { mask |= tooth(level+1,value/2,state) }
                         if value % 2 == 1 { mask |= tooth(level+1,2,state) }
                     }
-                    b.rails.push(Rail { slot: j, teeth: mask, label: "T$i.$j" })
+                    b.rails.push(Rail { slot, teeth: mask, label: "T$i.$j" })
                 }
             }
         }

@@ -42,5 +42,5 @@ carry paths and why the stack uses one eccentric cam.
 
 All [256 gate simulations](machines/add4/simulation.csv) and [256 rigid
 mechanism settings](validation/motion/add4.csv) passed. The [printer
-mock](validation/printing/add4.csv) replayed paths for 18 distinct STL
+mock](validation/printing/add4.csv) replayed paths for 19 distinct STL
 files covering 94 printed pieces. No parts have been physically tested.
