@@ -39,3 +39,12 @@ test "the first gate drives either input rail of the second gate" {
     assert (try parse("fn f(a:u1,b:u1,z:u1)->u1{(a+b)^z}")).is_err()
     assert (try parse("fn f(a:u1,b:u1,z:u1)->u1{(a&b)^a}")).is_err()
 }
+
+test "one bit has independent sum and carry indicators" {
+    let n = lower(parse("fn half(a:u1,b:u1)->u2{a+b}")?)
+    assert n.gates.len() == 2 && n.eval(1,1,0) == 2
+    let stack = route(n)
+    assert stack[2].rails.len() == 2
+    assert stack[2].rails[0].label == "S1" && stack[2].rails[1].label == "S0"
+    assert stack[1].rails[1].teeth == tooth(1,1,1) | tooth(1,2,0)
+}

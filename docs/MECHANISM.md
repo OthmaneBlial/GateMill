@@ -38,3 +38,12 @@ contact gap. Eighteen more use a fixed random seed inside those bounds.
 These are sensitivity assumptions. The model assumes full return under
 gravity, rigid parallel guides and no friction. It cannot establish physical
 repeatability, required torque or resistance to binding.
+
+## The half adder
+
+[One-bit source](../examples/add1.gm) · [34 printed parts](../machines/add1/bom.csv) · [Four simulated settings](../validation/motion/add1.csv)
+
+The first lever routes the crank pulse to one of two bars. The second lever
+shifts both. In position 00 no flag rises. In 01 or 10 the selected bar lifts
+S0. In 11 its other tooth lifts S1 instead. Read the windows on the fixed
+top deck. Both high positions are 18.4 mm above their rest stops.
