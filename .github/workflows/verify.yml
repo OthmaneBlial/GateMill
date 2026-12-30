@@ -1,0 +1,38 @@
+name: GateMill
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.13'
+      - name: Install Blood 0.0.27
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSL --retry 3 https://github.com/anomalyco/blood/releases/download/v0.0.27/blood-0.0.27-linux-x86_64.tar.gz -o compiler.tgz
+          echo 'cf8ed8424b7a6bf28425c3464ba9f4d4c005bd0a3c424a14df612ece0e28878a  compiler.tgz' | sha256sum -c -
+          mkdir toolchain
+          tar -xzf compiler.tgz -C toolchain
+          echo "$PWD/toolchain" >> "$GITHUB_PATH"
+      - name: Compile and test
+        run: |
+          blood check --frozen
+          blood lint --frozen
+          blood test --frozen --release
+          blood build --frozen --release
+      - name: Regenerate and inspect every machine
+        run: |
+          python -m pip install --only-binary=:all: -r tests/requirements.txt
+          python tests/reproduce.py

@@ -26,10 +26,10 @@ def read_mesh(path, count):
     lengths = np.linalg.norm(normals, axis=1)
     assert np.all(lengths > 1e-6) and np.allclose(normals/lengths[:, None], records['n'], atol=1e-5)
     mesh = trimesh.load_mesh(path)
-    assert mesh.is_volume and mesh.body_count == 1, path
+    assert mesh.is_volume, path
     assert mesh.bounds[0, 2] == 0 and np.all(mesh.extents <= 220), path
     body = m3d.Manifold(m3d.Mesh(mesh.vertices.astype('f'), mesh.faces.astype('I')))
-    assert body.status() == m3d.Error.NoError and body.volume() > 0
+    assert body.status() == m3d.Error.NoError and len(body.decompose()) == 1 and body.volume() > 0
     assert math.isclose(body.volume(), mesh.volume, rel_tol=1e-6)
     return mesh
 
