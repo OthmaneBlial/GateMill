@@ -24,8 +24,10 @@ python tests/reproduce.py
 The check regenerates each build in an empty temporary directory and
 compares every file byte for byte. It checks mesh integrity, motion,
 hardware clearances and consistency with the slicer receipts. It also
-checks that the compiler refuses to overwrite a populated directory.
-The [workflow](../.github/workflows/verify.yml) runs these checks on Linux.
+checks the stored model readings against the generated reference and
+verifies that the compiler refuses to overwrite a populated directory.
+The [workflow](../.github/workflows/verify.yml) runs these checks on Linux
+and repeats the contact simulations for the three smaller machines.
 
 ## Logic and geometry
 
