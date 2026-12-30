@@ -25,6 +25,7 @@ pub fn main() -> u8 fails { std.sys.IoError, std.Malformed } {
             std.sys.Fs.make_dir_all(dir)?
             std.sys.write_text("$dir/netlist.txt", n.describe(f))?
             std.sys.write_text("$dir/simulation.csv", rows)?
+            plan(route(n)).write(dir)?
         }
         let cases = 1u64 << (2 * n.width)
         std.sys.Stdio.write_out("${f.name}: ${n.gates.len()} gates, $cases cases passed\n")?

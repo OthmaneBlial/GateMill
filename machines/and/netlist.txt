@@ -1,0 +1,4 @@
+w0 = a[0]
+w1 = b[0]
+w2 = Kind.And(w0, w1)
+out[0] = w2

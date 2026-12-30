@@ -1,0 +1,76 @@
+namespace gatemill
+
+// A rail travels up, independently of the lateral position of its carriage.
+// Only incoming contacts depend on its lane. Outgoing contacts are teeth.
+struct Rail { slot: u64, teeth: u64, label: str }
+struct Layer { input: str, rails: Vec<Rail> = [] }
+
+// Adjacent decks alternate 0 and +90 degrees about Z.
+fn crossing(level: u64, slot: u64) -> u64 {
+    if level % 2 == 0 && slot != 0 { 3 - slot } else { slot }
+}
+
+fn tooth(level: u64, slot: u64, state: u64) -> u64 {
+    1u64 << (2*crossing(level, slot) + state)
+}
+
+// Cut the network at one carry wire, then evaluate the actual two-output cone.
+priv fn Net.cell(n: Net, bit: u64, a: u64, b: u64, cin: u64) -> u64 {
+    let v = Vec.filled(2*n.width, 0u64)
+    v[bit] = a
+    v[bit+n.width] = b
+    for g in n.gates {
+        let value = g.eval(v)
+        if bit > 0 && n.bits[bit-1].carry == .Some(v.len()) {
+            value = cin
+        }
+        v.push(value)
+    }
+    let out = n.bits[bit]
+    let sum = v[out.sum]
+    if out.carry is .Some(c) { sum + 2*v[c] } else { sum }
+}
+
+fn route(n: Net) -> Vec<Layer> {
+    let layers: Vec<Layer> = []
+    let mut_in = Layer { input: "A0" }
+    mut_in.rails.push(Rail { slot: 0, teeth: 0, label: "drive" })
+    for i in 0..n.width {
+        let level = layers.len()
+        let next = i + 1
+        let last = next == n.width
+        let b = Layer { input: "B$i" }
+        let out = Layer { input: if last { "read" } else { "A$next" } }
+        if !last { out.rails.push(Rail { slot: 0, teeth: 0, label: "C${next}=0" }) }
+        if n.bits[i].carry.is_some() {
+            out.rails.push(Rail { slot: 1, teeth: 0, label: if last { "S$next" } else { "C${next}=1" } })
+        }
+        out.rails.push(Rail { slot: 2, teeth: 0, label: "S$i" })
+        // Merge (carry,A) states with identical responses to both B positions.
+        let classes: Vec<u64> = []
+        for r in mut mut_in.rails {
+            if r.slot == 2 { continue }
+            for a in 0..2u64 {
+                let key = n.cell(i,a,0,r.slot) + 4*n.cell(i,a,1,r.slot)
+                let j = classes.index_of(key) ?? classes.len()
+                assert j < 3
+                r.teeth |= tooth(level,j,a)
+                if j == classes.len() {
+                    classes.push(key)
+                    let mask = 0u64
+                    for state in 0..2u64 {
+                        let value = (key >> (2*state)) & 3
+                        if !last || value >= 2 { mask |= tooth(level+1,value/2,state) }
+                        if value % 2 == 1 { mask |= tooth(level+1,2,state) }
+                    }
+                    b.rails.push(Rail { slot: j, teeth: mask, label: "T$i.$j" })
+                }
+            }
+        }
+        layers.push(mut_in)
+        layers.push(b)
+        mut_in = move out
+    }
+    layers.push(mut_in)
+    layers
+}

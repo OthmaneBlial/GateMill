@@ -1,0 +1,19 @@
+namespace gatemill
+
+test "touching boxes share no internal faces and holes remove material" {
+    let s = Solid {}
+    s.box(0, 100, 0, 100, 0, 100)
+    s.box(100, 200, 0, 100, 0, 100)
+    assert s.mesh().faces.len() == 20
+    s.cut(50, 150, 30, 70, 0, 100)
+    let m = s.mesh()
+    let volume = 0.0
+    for t in m.faces {
+        let a = t.a
+        let b = t.b
+        let c = t.c
+        volume += a.x*(b.y*c.z-b.z*c.y)+a.y*(b.z*c.x-b.x*c.z)+a.z*(b.x*c.y-b.y*c.x)
+    }
+    assert volume / 6.0 == 1600.0
+    assert m.stl().len() == 84 + 50 * m.faces.len()
+}

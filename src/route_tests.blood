@@ -1,0 +1,26 @@
+namespace gatemill
+
+test "AND is cut into a branch followed by a conditional contact" {
+    let layers = route(lower(parse("fn gate(x:u1,y:u1)->u1{x&y}")?))
+    assert layers.len() == 3
+    assert layers[0].rails.len() == 1 && layers[0].rails[0].teeth == 33
+    assert layers[1].rails.len() == 2
+    assert layers[1].rails[0].teeth == 0
+    assert layers[1].rails[1].teeth == 32
+    assert layers[2].rails[0].label == "S0"
+}
+
+test "eccentric clears the parked follower and seats on the high flat" {
+    let parked = -100.0
+    let raised = -100.0
+    let radius = 0.0
+    for i in 0..192u64 {
+        let p = cam_edge(i).0
+        parked = std.num.max(parked, p.y - 15.0)
+        raised = std.num.max(raised, -p.y - 15.0)
+        radius = std.num.max(radius, p.x.hypot(p.y))
+    }
+    assert parked == -1.0 && raised == 20.0
+    assert radius < 36.0
+    assert (SHOE + 210) < 2*PITCH - 90
+}

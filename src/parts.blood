@@ -1,0 +1,178 @@
+namespace gatemill
+
+// Tenths of a millimetre. Each bit takes two perpendicular decks.
+const PITCH: i64 = 400
+const LANE: i64 = 220
+const HALF_THROW: i64 = 50
+const GAP: i64 = 8
+const FIT: i64 = 3
+const HALF_BAR: i64 = 40
+const HALF_TOOTH: i64 = 35
+const END: i64 = 600
+const WALL: i64 = 30
+const OUTER: i64 = END + FIT + WALL
+const SHOE: i64 = 480
+const GUIDE: i64 = 620
+
+fn lane(i: u64) -> i64 {
+    match i { 0 => 0, 1 => -LANE, _ => LANE }
+}
+
+fn shift(state: u64) -> i64 {
+    if state == 0 { -HALF_THROW } else { HALF_THROW }
+}
+
+// Bit 2*j+s couples this bar to lane j above when selector s is set.
+// Print the broad side flat. Local STL (X,Y,Z) = deck (x,z,-y).
+fn bar(mask: u64) -> Mesh {
+    let s = Solid {}
+    let w = 2 * HALF_BAR
+    s.box(-END, END, 0, 80, 0, w)
+    s.box(-END, -500, 80, SHOE, 0, w)
+    s.box(500, END, 80, SHOE, 0, w)
+    if mask == 0 { s.cut(END - 10, END, 20, 60, 0, w) }
+    for i in 0..6u64 {
+        if mask.bit(i) {
+            let x = lane(i / 2) - shift(i % 2)
+            s.box(x - HALF_TOOTH, x + HALF_TOOTH, 80, PITCH - GAP, 0, w)
+        }
+    }
+    s.mesh()
+}
+
+fn carriage(fixed: bool) -> Mesh {
+    let s = Solid {}
+    for d in [-1i64, 1i64] {
+        let x = d * OUTER
+        let y = d * 395
+        s.box(-490, 490, y - 20, y + 20, 0, 40)
+        let a = std.num.min(x, d*490)
+        let b = std.num.max(x, d*490)
+        s.box(a, b, -415, 415, 0, 40)
+        s.box(a, b, -300, 300, 40, 40 + GUIDE)
+        for i in 0..3u64 {
+            let t = lane(i)
+            let g = HALF_BAR + FIT
+            s.cut(std.num.min(d*490, d*(END+FIT)), std.num.max(d*490, d*(END+FIT)),
+                  t-g, t+g, 40, 40 + GUIDE)
+            if d == 1 && i != 0 {
+                // A vertical window reveals the painted end of each result bar.
+                s.cut(END+FIT, OUTER, t-25, t+25, 40, 40 + GUIDE)
+            }
+        }
+    }
+    if !fixed {
+        s.box(-980, -OUTER, 315, 355, 0, 40)
+        s.box(-980, -938, 315, 355, 40, 100)
+        s.box(-842, -800, 315, 355, 40, 100)
+    }
+    s.mesh()
+}
+
+priv fn Solid.posts(mut s: Solid, h: i64) {
+    for x in [-760i64, 760i64] {
+        for y in [-760i64, 760i64] {
+            s.box(x-80, x+80, y-80, y+80, 0, h)
+            s.cut(x-29, x+29, y-29, y+29, 0, h)
+        }
+    }
+}
+
+fn deck(fixed: bool) -> Mesh {
+    let s = Solid {}
+    s.box(-840, 840, -840, 840, 0, 50)
+    s.cut(-440, 440, -720, 720, 0, 50)
+    s.posts(if fixed { 50 } else { PITCH })
+    if !fixed {
+        s.box(-980, -780, -100, 100, 0, 90)
+        s.cut(-913, -867, -23, 23, 0, 90)
+    }
+    let stop = if fixed { OUTER + FIT } else { OUTER + HALF_THROW }
+    for d in [-1i64, 1i64] {
+        let x = d * 560
+        let u = d * (stop + 20)
+        s.box(u-20, u+20, -280, 280, 50, 90)
+        for e in [-1i64, 1i64] {
+            let y = e * 500
+            s.box(x-80, x+80, y-82, y+82, 50, 94)
+            s.cut(x-18, x+18, y-18, y+18, 0, 94)
+        }
+    }
+    s.mesh()
+}
+
+fn keeper() -> Mesh {
+    let s = Solid {}
+    s.box(-60, 60, -130, 70, 0, 30)
+    s.cut(-18, 18, -18, 18, 0, 30)
+    s.mesh()
+}
+
+fn lever() -> Mesh {
+    let s = Solid {}
+    s.box(-40, 40, -620, 390, 0, 50)
+    s.box(-70, 70, -80, 80, 0, 50)
+    s.box(-60, 60, -620, -460, 0, 50)
+    s.cut(-23, 23, -23, 23, 0, 50)
+    s.mesh()
+}
+
+fn foundation() -> Mesh {
+    let s = Solid {}
+    s.box(-840, 840, -840, 840, 0, 80)
+    s.cut(-680, 680, -680, 680, 0, 80)
+    s.posts(790)
+    for y in [-770i64, 770i64] {
+        s.box(-140, 140, y-70, y+70, 80, 790)
+        s.cut(-43, 43, y-70, y+70, 690, 790)
+    }
+    s.mesh()
+}
+
+fn collar() -> Mesh {
+    let s = Solid {}
+    s.box(-90, 90, -90, 90, 0, 80)
+    s.cut(-42, 42, -42, 42, 0, 80)
+    s.mesh()
+}
+
+fn crank() -> Mesh {
+    let s = Solid {}
+    s.box(-95, 95, -560, 95, 0, 120)
+    s.cut(-42, 42, -42, 42, 0, 120)
+    s.box(-75, 75, -555, -405, 120, 500)
+    s.mesh()
+}
+
+// Polar contour about the shaft. At READ a 14 mm chord seats against
+// the follower. The other end of the eccentric clears it at SET.
+fn cam_edge(i: u64) -> (Point, Point) {
+    let angle = std.f64.TAU * (i % 192).to_f64() / 192.0
+    let x = angle.sin()
+    let y = -angle.cos()
+    let r = -11.0*y + (625.0-121.0*x*x).sqrt()
+    let outer = point(r*x, std.num.max(-35.0, r*y), 0.0)
+    (outer, point(4.2*x, 4.2*y, 0.0))
+}
+
+priv fn back(p: Point) -> Point { point(p.x, p.y, 16.0) }
+
+fn cam() -> Mesh {
+    let m = Mesh {}
+    for i in 0..192u64 {
+        let (a, u) = cam_edge(i)
+        let (b, v) = cam_edge(i+1)
+        m.quad(a, b, back(b), back(a))
+        m.quad(v, u, back(u), back(v))
+        m.quad(b, a, u, v)
+        m.quad(back(a), back(b), back(v), back(u))
+    }
+    m
+}
+
+fn foot() -> Mesh {
+    let s = Solid {}
+    s.box(-80, 80, -80, 80, 0, 120)
+    s.cut(-60, 60, -60, 60, 30, 120)
+    s.mesh()
+}

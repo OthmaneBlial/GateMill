@@ -1,0 +1,133 @@
+namespace gatemill
+
+// Rectilinear dimensions are integer tenths of a millimetre. Grid planes
+// coincide with every feature edge, so adjacent facets share whole edges.
+@derive(Copy)
+struct Block {
+    x0: i64, x1: i64, y0: i64, y1: i64, z0: i64, z1: i64
+    fill: bool
+}
+
+struct Solid { blocks: Vec<Block> = [] }
+
+fn Solid.box(mut s: Solid, x0: i64, x1: i64, y0: i64, y1: i64, z0: i64, z1: i64) {
+    assert x0 < x1 && y0 < y1 && z0 < z1
+    s.blocks.push(Block { x0, x1, y0, y1, z0, z1, fill: true })
+}
+
+fn Solid.cut(mut s: Solid, x0: i64, x1: i64, y0: i64, y1: i64, z0: i64, z1: i64) {
+    s.box(x0, x1, y0, y1, z0, z1)
+    s.blocks[s.blocks.len() - 1].fill = false
+}
+
+@derive(Copy)
+struct Point { x: f64, y: f64, z: f64 }
+
+fn point(x: f64, y: f64, z: f64) -> Point { Point { x, y, z } }
+
+priv fn grid(x: i64, y: i64, z: i64) -> Point {
+    point(x.to_f64() / 10.0, y.to_f64() / 10.0, z.to_f64() / 10.0)
+}
+
+struct Triangle { a: Point, b: Point, c: Point }
+
+struct Mesh { faces: Vec<Triangle> = [] }
+
+fn Mesh.quad(mut m: Mesh, a: Point, b: Point, c: Point, d: Point) {
+    m.faces.push(Triangle { a, b, c })
+    m.faces.push(Triangle { a, b: c, c: d })
+}
+
+fn Solid.mesh(s: Solid) -> Mesh {
+    let xs: Vec<i64> = []
+    let ys: Vec<i64> = []
+    let zs: Vec<i64> = []
+    for r in s.blocks {
+        xs.push(r.x0)
+        xs.push(r.x1)
+        ys.push(r.y0)
+        ys.push(r.y1)
+        zs.push(r.z0)
+        zs.push(r.z1)
+    }
+    xs.sort()
+    ys.sort()
+    zs.sort()
+    xs.dedup()
+    ys.dedup()
+    zs.dedup()
+    let nx = xs.len() - 1
+    let ny = ys.len() - 1
+    let nz = zs.len() - 1
+    let plane = nx * ny
+    let cells = Vec.filled(plane * nz, false)
+    for r in s.blocks {
+        for k in 0..nz {
+            if zs[k] < r.z0 || zs[k] >= r.z1 { continue }
+            for j in 0..ny {
+                if ys[j] < r.y0 || ys[j] >= r.y1 { continue }
+                for i in 0..nx {
+                    if xs[i] >= r.x0 && xs[i] < r.x1 {
+                        cells[k * plane + j * nx + i] = r.fill
+                    }
+                }
+            }
+        }
+    }
+    let m = Mesh {}
+    for k in 0..nz {
+        for j in 0..ny {
+            for i in 0..nx {
+                let t = k * plane + j * nx + i
+                if !cells[t] { continue }
+                let a = grid(xs[i], ys[j], zs[k])
+                let b = grid(xs[i+1], ys[j], zs[k])
+                let c = grid(xs[i+1], ys[j+1], zs[k])
+                let d = grid(xs[i], ys[j+1], zs[k])
+                let e = grid(xs[i], ys[j], zs[k+1])
+                let f = grid(xs[i+1], ys[j], zs[k+1])
+                let g = grid(xs[i+1], ys[j+1], zs[k+1])
+                let h = grid(xs[i], ys[j+1], zs[k+1])
+                if i == 0 || !cells[t-1] { m.quad(a, e, h, d) }
+                if i+1 == nx || !cells[t+1] { m.quad(b, c, g, f) }
+                if j == 0 || !cells[t-nx] { m.quad(a, b, f, e) }
+                if j+1 == ny || !cells[t+nx] { m.quad(d, h, g, c) }
+                if k == 0 || !cells[t-plane] { m.quad(a, d, c, b) }
+                if k+1 == nz || !cells[t+plane] { m.quad(e, f, g, h) }
+            }
+        }
+    }
+    m
+}
+
+priv fn Triangle.normal(t: Triangle) -> Point {
+    let u = point(t.b.x-t.a.x, t.b.y-t.a.y, t.b.z-t.a.z)
+    let v = point(t.c.x-t.a.x, t.c.y-t.a.y, t.c.z-t.a.z)
+    let x = u.y*v.z-u.z*v.y
+    let y = u.z*v.x-u.x*v.z
+    let z = u.x*v.y-u.y*v.x
+    let len = (x*x+y*y+z*z).sqrt()
+    assert len > 0.0
+    point(x/len, y/len, z/len)
+}
+
+priv fn put(mut bytes: std.bytes.Bytes, p: Point) {
+    bytes.push_u32_le(p.x.to_f32().to_bits())
+    bytes.push_u32_le(p.y.to_f32().to_bits())
+    bytes.push_u32_le(p.z.to_f32().to_bits())
+}
+
+fn Mesh.stl(m: Mesh) -> Vec<u8> {
+    let bytes = std.bytes.Bytes.with_capacity(84 + 50 * m.faces.len())
+    bytes.push_str("GateMill mm")
+    bytes.resize(80, 0)
+    bytes.push_u32_le(m.faces.len().to_u32())
+    for t in m.faces {
+        put(mut bytes, t.normal())
+        put(mut bytes, t.a)
+        put(mut bytes, t.b)
+        put(mut bytes, t.c)
+        bytes.push_u16_le(0)
+    }
+    bytes.into_vec()
+}

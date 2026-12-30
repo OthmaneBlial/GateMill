@@ -1,0 +1,118 @@
+namespace gatemill
+
+@derive(Copy, Eq)
+enum Part {
+    Base, Foot, Cam, Crank, Collar, Deck, Slide, Cap, Guide, Lever, Keeper, Bar(u64)
+}
+
+fn Part.name(p: Part) -> str {
+    match p {
+        .Base => "base", .Foot => "foot", .Cam => "cam", .Crank => "crank", .Collar => "collar",
+        .Deck => "deck", .Slide => "slide", .Cap => "cap", .Guide => "guide",
+        .Lever => "lever", .Keeper => "keeper", .Bar(m) => "bar-$m",
+    }
+}
+
+fn Part.mesh(p: Part) -> Mesh {
+    match p {
+        .Base => foundation(), .Foot => foot(), .Cam => cam(), .Crank => crank(), .Collar => collar(),
+        .Deck => deck(false), .Slide => carriage(false), .Cap => deck(true),
+        .Guide => carriage(true), .Lever => lever(), .Keeper => keeper(), .Bar(m) => bar(m),
+    }
+}
+
+struct Plan {
+    selectors: u64
+    parts: Vec<Part> = []
+    counts: Vec<u64> = []
+    poses: str = "id,part,signal,x_mm,y_mm,z_mm,roll_deg,yaw_deg\n"
+    links: str = "from,to,selector,state,x_mm,y_mm,tip_z_mm,land_z_mm\n"
+}
+
+priv fn mm(d: i64) -> f64 { d.to_f64() / 10.0 }
+
+priv fn Plan.place(mut p: Plan, id: str, part: Part, signal: str,
+                   x: i64, y: i64, z: i64, roll: i64, yaw: f64) {
+    if (try p.parts.index_of(part)) is .Ok(i) {
+        p.counts[i] += 1
+    } else {
+        p.parts.push(part)
+        p.counts.push(1)
+    }
+    p.poses.push("$id,${part.name()},$signal,${mm(x)},${mm(y)},${mm(z)},$roll,$yaw\n")
+}
+
+priv fn xy(d: u64, x: i64, y: i64) -> (i64, i64) {
+    if d % 2 == 0 { (x,y) } else { (-y,x) }
+}
+
+priv fn Plan.layer(mut p: Plan, d: u64, layers: [Layer]) {
+    let l = layers[d]
+    let fixed = d+1 == layers.len()
+    let z = d.to_i64()*PITCH
+    let yaw = if d % 2 == 0 { 0.0 } else { 90.0 }
+    let off = if fixed { 0 } else { shift(0) }
+    let (u,v) = xy(d, off, 0)
+    p.place("D$d", if fixed { .Cap } else { .Deck }, l.input, 0,0,z-90,0,yaw)
+    p.place("G$d", if fixed { .Guide } else { .Slide }, l.input, u,v,z-40,0,yaw)
+    if !fixed {
+        let (x,y) = xy(d,-890,0)
+        // The leading edge of the arm meets the far corner of the fork.
+        let angle = (9.8f64.atan2(35.5) - (4.0 / 9.8f64.hypot(35.5)).asin()) * 180.0 / std.f64.PI
+        p.place("L$d", .Lever, l.input, x,y,z+6,0,yaw+angle)
+    }
+    for i in 0..4u64 {
+        let ex: i64 = if i < 2 { -1 } else { 1 }
+        let ey: i64 = if i % 2 == 0 { -1 } else { 1 }
+        let (x,y) = xy(d, ex*560, ey*500)
+        let turn = if ey < 0 { 180.0 } else { 0.0 }
+        p.place("K$d.$i", .Keeper, "-", x,y,z+4,0,yaw+turn)
+    }
+    for r in l.rails {
+        let (x,y) = xy(d, off, lane(r.slot)+HALF_BAR)
+        let id = "R$d.${r.slot}"
+        p.place(id, .Bar(r.teeth), r.label, x,y,z,90,yaw)
+        for k in 0..6u64 {
+            if !r.teeth.bit(k) { continue }
+            let target = crossing(d,k/2)
+            let (tx,ty) = xy(d,lane(k/2),lane(r.slot))
+            let h = z + PITCH
+            p.links.push("$id,R${d+1}.$target,${l.input},${k%2},${mm(tx)},${mm(ty)},${mm(h-GAP)},${mm(h)}\n")
+        }
+    }
+}
+
+fn plan(layers: [Layer]) -> Plan {
+    let p = Plan { selectors: layers.len() - 1 }
+    p.place("F", .Base, "-", 0,0,-880,0,0.0)
+    for i in 0..4u64 {
+        let x: i64 = if i < 2 { -760 } else { 760 }
+        let y: i64 = if i % 2 == 0 { -760 } else { 760 }
+        p.place("F$i", .Foot, "-", x,y,-1000,0,0.0)
+    }
+    p.place("E", .Cam, "drive", 0,80,-150,90,0.0)
+    p.place("H", .Crank, "SET", 0,-1180,-150,90,0.0)
+    p.place("J0", .Collar, "-", 0,-615,-150,90,0.0)
+    p.place("J1", .Collar, "-", 0,695,-150,90,0.0)
+    for d in 0..layers.len() { p.layer(d,layers) }
+    p
+}
+
+fn Plan.write(p: Plan, dir: str) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let list = "stl,quantity,triangles\n"
+    std.sys.Fs.make_dir_all("$dir/stl")?
+    for i in 0..p.parts.len() {
+        let part = p.parts[i]
+        let m = part.mesh()
+        let file = "${part.name()}.stl"
+        std.sys.Fs.write("$dir/stl/$file", m.stl())?
+        list.push("$file,${p.counts[i]},${m.faces.len()}\n")
+    }
+    let keepers = 4*(p.selectors+1)
+    let rod = 100 + p.selectors * PITCH.to_u64()/10
+    let hardware = "item,quantity\n8 mm round shaft x 220 mm,1\nM5 threaded rod x $rod mm,4\nM5 nut,8\nM5 washer OD 10 mm,8\nM3 x 20 mm screw,$keepers\nM3 nut,$keepers\nM3 washer,${2*keepers}\nM4 x 25 mm pivot screw,${p.selectors}\nM4 locknut,${p.selectors}\nM4 flat washer 0.6 mm,${3*p.selectors}\n"
+    std.sys.write_text("$dir/hardware.csv", hardware)?
+    std.sys.write_text("$dir/bom.csv", list)?
+    std.sys.write_text("$dir/assembly.csv", p.poses)?
+    std.sys.write_text("$dir/links.csv", p.links)?
+}
