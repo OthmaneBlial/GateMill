@@ -1,8 +1,8 @@
 # Test bench
 
-All results in this directory come from software. Physical tests completed
-to date **0**. Do not treat successful slicing as evidence that parts fit
-after printing.
+All results in this directory come from software. The [physical test
+log](PHYSICAL.md) has **zero completed trials**. Successful slicing does
+not establish that parts fit after printing.
 
 ## Repeat from a clean checkout
 
