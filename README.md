@@ -20,8 +20,10 @@ The [printer mock](validation/printing/add4.csv) replayed slicer paths for
 21 distinct models covering 102 parts. **No machine has been printed or
 tested on a bench.**
 
-[Download the A4 guide](docs/GateMill.pdf) · [STL files](machines/add4/stl) ·
-[Parts and quantities](machines/add4/bom.csv) · [Hardware](machines/add4/hardware.csv)
+[Try the adder online](https://othmaneblial.github.io/GateMill/#simulator) ·
+[Four-bit STL kit](https://othmaneblial.github.io/GateMill/kits/add4.zip) ·
+[A4 assembly guide](docs/GateMill.pdf) · [Parts list](machines/add4/bom.csv) ·
+[Hardware](machines/add4/hardware.csv)
 
 ![CAD rendering of the one-bit adder in an exploded view next to the four-bit crank adder at 7 plus 5](docs/images/compare.jpg)
 
