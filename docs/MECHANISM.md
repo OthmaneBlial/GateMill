@@ -89,3 +89,21 @@ sweep. At that limit a shoe ends 2 mm below the next parallel frame.
 The index step cut into the inner top of one shoe points toward the
 positive end of its deck. Only output slots have windows. Colour the
 recessed 4 mm stripe on each flag and the numerals on the housing.
+
+## Clearance checks
+
+The mesh checker pairs horizontal faces of each printed grid column to
+recover rectangular volumes. It verifies the volume against the STL,
+checks the independent lateral sweeps with the crank parked, and checks
+relative vertical travel for every input state. Closed intervals include
+the endpoints. Contact is allowed. Positive overlap above 0.00001 mm on
+all axes fails. The rotating cam is checked by its support height and
+swept envelope. Lever checks use 51 angles in each direction and include
+fork backlash.
+
+[Hardware checks](../tests/hardware.py) put square envelopes around
+the shaft, tie rods, screws, washers and nuts. These describe the specified
+nominal sizes. They exclude tools, glue and printer errors. A clear
+4.8 mm strip through each window lets an observer look straight at the
+full path of the marker. In the first three fixtures these checks cover
+the same parts used for the complete stack.

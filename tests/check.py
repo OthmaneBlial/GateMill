@@ -7,6 +7,7 @@ from pathlib import Path
 from math import cos, sin, radians
 
 import numpy as np
+from hardware import fixtures, sightlines
 from geometry import Machine, bounds, envelope, overlaps, rotation
 
 
@@ -19,7 +20,7 @@ def polar(m, key):
     return mesh.vertices @ rotation(90, 0).T
 
 
-def drive(m):
+def drive(m, hardware):
     # The complete swept cylinders clear all fixed solids except the follower.
     for key in ('H', 'J0', 'J1', 'E'):
         v = polar(m, key)
@@ -29,6 +30,9 @@ def drive(m):
             if key == 'E' and k == 'R0.0':
                 continue
             assert not overlaps(hull[None], envelope(shape, 0, m.axis(k))), (key, k)
+        for k, fixed in hardware.items():
+            if k != 'shaft':
+                assert not overlaps(hull[None], fixed), (key, k)
     cam = polar(m, 'E')
     angles = np.radians(np.arange(0, 361))
     heights = np.cos(angles)[:, None]*cam[:, 2] - np.sin(angles)[:, None]*cam[:, 0]
@@ -141,7 +145,7 @@ def lever_overlap(arm, angle, blocks):
     return np.any(z & world.all(2) & local.all(2))
 
 
-def lever_sweep(m):
+def lever_sweep(m, hardware):
     arm = m.shapes['lever']
     for d in m.inputs:
         key = f'L{d}'
@@ -157,6 +161,7 @@ def lever_sweep(m):
             if m.slides.get(k) == d:
                 continue
             near.append(envelope(shape, 0, m.axis(k)))
+        near.extend(b for b in hardware.values() if overlaps(region[None], b))
         other = np.concatenate(near)-pivot
         fork = m.fixed[f'G{d}']-pivot
         for direction in (1, -1):
@@ -201,10 +206,12 @@ def repeat(m, contacts, switches, travel, rng):
 
 def check(path, reports):
     m = Machine(path)
-    lifts = drive(m)
+    hardware = fixtures(m, path)
+    sightlines(m)
+    lifts = drive(m, hardware)
     contacts, clearance = mesh_links(m)
     pairs = swept_pairs(m)
-    lever_sweep(m)
+    lever_sweep(m, hardware)
     states, readings = [], []
     flags = sorted(m.markers, key=m.markers.get)
     rng = np.random.default_rng(42)
