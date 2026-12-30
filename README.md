@@ -7,7 +7,7 @@ with [Blood 0.0.27](https://github.com/anomalyco/blood/releases/tag/v0.0.27).
 blood run -- examples/add4.gm build/add4
 ```
 
-[Illustrated build guide](docs/ASSEMBLY.md) · [STL files](machines/add4/stl) ·
+[A4 workshop guide](docs/GateMill.pdf) · [Illustrated steps](docs/ASSEMBLY.md) · [STL files](machines/add4/stl) ·
 [Physical test plan](validation/PHYSICAL.md)
 
 ```text

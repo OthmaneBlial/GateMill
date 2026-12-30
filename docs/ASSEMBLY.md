@@ -4,6 +4,9 @@
 dimensions below are in millimetres. The illustrations are CAD views of the
 generated parts, with example colours, softened edges and simplified hardware.
 
+The [ten-page A4 guide](GateMill.pdf) includes the four placement maps,
+one parts list for the bench, cut-out labels and a blank trial log.
+
 | Build in order | Illustrated bar map | Print counts | Bought parts | Placement list | Height with feet |
 |---|---|---|---|---|---:|
 | AND | [3 decks](../machines/and/plan.svg) | [33](../machines/and/bom.csv) | [Hardware](../machines/and/hardware.csv) | [IDs](../machines/and/assembly.csv) | 244 |
@@ -96,8 +99,8 @@ D2 of the four-bit adder. Build all levels in the same order.
 ![A low stripe on the left and a raised stripe on the right of the top guide](images/flag.jpg)
 
 Only bars marked S on the map are indicators. Before fitting them, darken
-the stepped end face and fill
-the 4 mm high recess with bright paint. Fill the engraved numerals and
+the stepped end face and fill the 4 mm high recess with bright paint.
+Fill the engraved numerals and
 ticks on G in a contrasting colour. The stripe centre at rest is 4 above
 the bar seat. The tick is at 14. A rise of 10 crosses the decision line.
 
@@ -161,3 +164,13 @@ machine, left is carry and right is sum. Use the
 result. If a bit is wrong, compare the last bar that moved with
 [the contact list](../machines/add4/links.csv) and check the next bar's
 slot, stepped end and free travel.
+
+## Rebuild the booklet
+
+The compiler emits the maps and quantities. The optional [booklet source](bench.typ)
+reads these files from `machines`. To typeset it again with Typst 0.15.1,
+Inter and Arial, run this from the repository root.
+
+```sh
+typst compile --root . --pdf-standard 2.0 docs/bench.typ docs/GateMill.pdf
+```
