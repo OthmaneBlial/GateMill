@@ -2,13 +2,14 @@ namespace gatemill
 
 @derive(Copy, Eq)
 enum Part {
-    Base, Foot, Cam, Crank, Collar, Deck, Slide, Cap, Guide, Lever, Keeper, Bar(u64)
+    Base, Foot, Cam, Crank, Collar, Deck, Slide, ReadSlide, Cap, Guide, Twin, Lever, Keeper, Bar(u64)
 }
 
 fn Part.name(p: Part) -> str {
     match p {
         .Base => "base", .Foot => "foot", .Cam => "cam", .Crank => "crank", .Collar => "collar",
-        .Deck => "deck", .Slide => "slide", .Cap => "cap", .Guide => "guide",
+        .Deck => "deck", .Slide => "slide", .ReadSlide => "read-slide",
+        .Cap => "cap", .Guide => "guide", .Twin => "twin-guide",
         .Lever => "lever", .Keeper => "keeper", .Bar(m) => "bar-$m",
     }
 }
@@ -16,8 +17,9 @@ fn Part.name(p: Part) -> str {
 fn Part.mesh(p: Part) -> Mesh {
     match p {
         .Base => foundation(), .Foot => foot(), .Cam => cam(), .Crank => crank(), .Collar => collar(),
-        .Deck => deck(false), .Slide => carriage(false), .Cap => deck(true),
-        .Guide => carriage(true), .Lever => lever(), .Keeper => keeper(), .Bar(m) => bar(m),
+        .Deck => deck(false), .Slide => carriage(false,0), .ReadSlide => carriage(false,1),
+        .Cap => deck(true), .Twin => carriage(true,2),
+        .Guide => carriage(true,1), .Lever => lever(), .Keeper => keeper(), .Bar(m) => bar(m),
     }
 }
 
@@ -54,7 +56,13 @@ priv fn Plan.layer(mut p: Plan, d: u64, layers: [Layer]) {
     let off = if fixed { 0 } else { shift(0) }
     let (u,v) = xy(d, off, 0)
     p.place("D$d", if fixed { .Cap } else { .Deck }, l.input, 0,0,z-90,0,yaw)
-    p.place("G$d", if fixed { .Guide } else { .Slide }, l.input, u,v,z-40,0,yaw)
+    let windows = [r.slot for r in l.rails if r.label.starts_with("S")]
+    let slide: Part = if fixed {
+        if windows.len() == 2 { .Twin } else { .Guide }
+    } else {
+        if windows.is_empty() { .Slide } else { .ReadSlide }
+    }
+    p.place("G$d", slide, l.input, u,v,z-40,0,yaw)
     if !fixed {
         let (x,y) = xy(d,-890,0)
         // The leading edge of the arm meets the far corner of the fork.

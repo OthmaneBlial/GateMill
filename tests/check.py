@@ -33,11 +33,11 @@ def drive(m):
     angles = np.radians(np.arange(0, 361))
     heights = np.cos(angles)[:, None]*cam[:, 2] - np.sin(angles)[:, None]*cam[:, 0]
     lifts = np.maximum(0, heights.max(axis=1)-15)
-    assert np.isclose(heights[0].max(), 14) and np.isclose(lifts[180], 20)
+    assert np.isclose(heights[0].max(), 14) and np.isclose(lifts[180], 22)
     assert lifts[0] == lifts[-1] == 0 and min(lifts[179], lifts[181]) > lifts[180]
-    assert 20.68 < lifts.max() < 20.70
+    assert 22.60 < lifts.max() < 22.75
     base = m.fixed['R0.0'][0]
-    assert base[0, 0]+10 <= -36 and base[1, 0] >= 36
+    assert base[0, 0]+10 <= -38 and base[1, 0] >= 38
     assert np.allclose(base[:, 1:], [[-4, 0], [4, 8]])
     return heights.max(axis=1)-15
 
@@ -103,7 +103,7 @@ def swept_pairs(m):
         if m.slides.get(a) == m.slides.get(b):
             delta = opposite = 0
         reach = envelope(shells[a], -opposite, delta)
-        if not overlaps(envelope(reach, [0, 0, -21], [0, 0, 21])[None], shells[b][None]):
+        if not overlaps(envelope(reach, [0, 0, -23], [0, 0, 23])[None], shells[b][None]):
             continue
         assert not overlaps(envelope(m.fixed[a], -opposite, delta), m.fixed[b]), ('SET', a, b)
         if 'R' in (a[0], b[0]):
@@ -192,7 +192,7 @@ def repeat(m, contacts, switches, travel, rng):
                 for high, gap in contacts.get((low, switches[d]), []):
                     lift[high] = np.maximum(0, lift[low]-gap-errors[d])
         for k, motion in lift.items():
-            assert motion[0] == motion[-1] == 0 and motion.max() <= 21
+            assert motion[0] == motion[-1] == 0 and motion.max() <= 23
             if k in m.markers:
                 assert motion[180] >= 10
                 minima.append(motion[180])
@@ -214,7 +214,7 @@ def check(path, reports):
         a, b = int(case['a']), int(case['b'])
         switches = {d: int(case[name[0].lower()]) >> int(name[1:]) & 1
                     for d, name in m.inputs.items()}
-        peak = propagate(m, contacts, switches, 21)
+        peak = propagate(m, contacts, switches, 23)
         read = propagate(m, contacts, switches, float(lifts[180]))
         assert not any(propagate(m, contacts, switches, 0).values())
         result = sum(1 << bit for k, bit in m.markers.items() if read.get(k, 0) >= 10)

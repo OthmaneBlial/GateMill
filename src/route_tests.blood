@@ -20,9 +20,9 @@ test "eccentric clears the parked follower and seats on the high flat" {
         raised = std.num.max(raised, -p.y - 15.0)
         radius = std.num.max(radius, p.x.hypot(p.y))
     }
-    assert parked == -1.0 && raised == 20.0
-    assert radius < 36.0
-    assert (SHOE + 210) < 2*PITCH - 90
+    assert parked == -1.0 && raised == 22.0
+    assert radius < 38.0
+    assert (SHOE + 230) < 2*PITCH - 90
 }
 
 test "the first gate drives either input rail of the second gate" {

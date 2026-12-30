@@ -11,8 +11,8 @@ const HALF_TOOTH: i64 = 35
 const END: i64 = 600
 const WALL: i64 = 30
 const OUTER: i64 = END + FIT + WALL
-const SHOE: i64 = 480
-const GUIDE: i64 = 620
+const SHOE: i64 = 460
+const GUIDE: i64 = 640
 
 fn lane(i: u64) -> i64 {
     match i { 0 => 0, 1 => -LANE, _ => LANE }
@@ -30,6 +30,8 @@ fn bar(mask: u64) -> Mesh {
     s.box(-END, END, 0, 80, 0, w)
     s.box(-END, -500, 80, SHOE, 0, w)
     s.box(500, END, 80, SHOE, 0, w)
+    // The inside step identifies the positive end even on symmetric bars.
+    s.cut(500, 540, SHOE-40, SHOE, 0, w)
     if mask == 0 { s.cut(END - 10, END, 20, 60, 0, w) }
     for i in 0..6u64 {
         if mask.bit(i) {
@@ -40,7 +42,24 @@ fn bar(mask: u64) -> Mesh {
     s.mesh()
 }
 
-fn carriage(fixed: bool) -> Mesh {
+// Recessed numerals and the line between low and high are on the outside.
+priv fn Solid.window(mut s: Solid, t: i64) {
+    s.cut(END+FIT, OUTER, t-25, t+25, 40, 40 + GUIDE)
+    let y = if t < 0 { t+85 } else { t-85 }
+    let x = OUTER - 8
+    for d in [-1i64, 1i64] {
+        let c = y + d*18
+        s.cut(x, OUTER, c-6, c+6, 50, 110)
+        let h = 80 + d*24
+        s.cut(x, OUTER, y-12, y+12, h-6, h+6)
+    }
+    s.cut(x, OUTER, std.num.min(y,t), std.num.max(y,t), 174, 186)
+    s.cut(x, OUTER, y-6, y+6, 220, 280)
+    s.cut(x, OUTER, y-18, y+18, 220, 232)
+    s.cut(x, OUTER, y-18, y-6, 256, 268)
+}
+
+fn carriage(fixed: bool, windows: u64) -> Mesh {
     let s = Solid {}
     for d in [-1i64, 1i64] {
         let x = d * OUTER
@@ -55,9 +74,8 @@ fn carriage(fixed: bool) -> Mesh {
             let g = HALF_BAR + FIT
             s.cut(std.num.min(d*490, d*(END+FIT)), std.num.max(d*490, d*(END+FIT)),
                   t-g, t+g, 40, 40 + GUIDE)
-            if d == 1 && i != 0 {
-                // A vertical window reveals the painted end of each result bar.
-                s.cut(END+FIT, OUTER, t-25, t+25, 40, 40 + GUIDE)
+            if d == 1 && (i == 2 && windows > 0 || i == 1 && windows == 2) {
+                s.window(t)
             }
         }
     }
@@ -124,7 +142,7 @@ fn foundation() -> Mesh {
     s.posts(790)
     for y in [-770i64, 770i64] {
         s.box(-140, 140, y-70, y+70, 80, 790)
-        s.cut(-43, 43, y-70, y+70, 690, 790)
+        s.cut(-43, 43, y-70, y+70, 690, 776)
     }
     s.mesh()
 }
@@ -144,14 +162,16 @@ fn crank() -> Mesh {
     s.mesh()
 }
 
-// Polar contour about the shaft. At READ a 14 mm chord seats against
+// Polar contour about the shaft. At READ the flat seats against
 // the follower. The other end of the eccentric clears it at SET.
 fn cam_edge(i: u64) -> (Point, Point) {
     let angle = std.f64.TAU * (i % 192).to_f64() / 192.0
     let x = angle.sin()
     let y = -angle.cos()
-    let r = -11.0*y + (625.0-121.0*x*x).sqrt()
-    let outer = point(r*x, std.num.max(-35.0, r*y), 0.0)
+    let ecc = 12.0
+    let radius = 26.0
+    let r = -ecc*y + (radius*radius-ecc*ecc*x*x).sqrt()
+    let outer = point(r*x, std.num.max(1.0-radius-ecc, r*y), 0.0)
     (outer, point(4.2*x, 4.2*y, 0.0))
 }
 

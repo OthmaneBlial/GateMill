@@ -120,7 +120,7 @@ class Machine:
             self.fixed[key] = np.sort(shape, axis=1)
             if key[0] in 'GR':
                 d = int(key[1:].split('.')[0])
-                if key[0] == 'G' and row['part'] == 'slide':
+                if key[0] == 'G' and row['part'] in ('slide', 'read-slide'):
                     self.inputs[d] = row['signal']
                 if key[0] == 'R':
                     self.rails[d].append(key)

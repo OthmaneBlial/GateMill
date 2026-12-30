@@ -11,13 +11,13 @@ length keeps its underside over the contact point.
 
 | Program | Printed parts | Input states | Nominal high at READ | Smallest high in the tolerance sweep |
 |---|---:|---:|---:|---:|
-| [AND](../examples/and.gm) | 33 | 4 | 18.4 mm | 17.8 mm |
-| [AND then XOR](../examples/chain.gm) | 42 | 8 | 17.6 mm | 16.8 mm |
+| [AND](../examples/and.gm) | 33 | 4 | 20.4 mm | 19.8 mm |
+| [AND then XOR](../examples/chain.gm) | 42 | 8 | 19.6 mm | 18.8 mm |
 
 These are rigid-body calculations. [AND readings](../validation/motion/and.csv)
 and [chain readings](../validation/motion/chain.csv) include 20 simulated
 cycles per setting. The chain routes the first gate's false and true states
-onto R2.0 and R2.1 respectively. At READ the selected one rises 18.4 mm.
+onto R2.0 and R2.1 respectively. At READ the selected one rises 20.4 mm.
 With Z set low only R2.1 lifts R3.2. With Z set high only R2.0 lifts it.
 The active tooth overlaps 56 mm² and the nearest inactive tooth has 2.5 mm
 of lateral clearance at the stops.
@@ -26,10 +26,10 @@ of lateral clearance at the stops.
 
 Both logic values can transmit the same positive stroke. This permits one
 bottom cam, with no intermediate spring, shaft or timing adjustment. The
-reset depends on the weight of each bar. The 25 mm radius cam has 11 mm
-eccentricity, a 1 mm park gap and a flat at 35 mm from the shaft centre.
-The flat gives 20 mm of lift, with a small rise just to either side. Each
-interface costs 0.8 mm of lift. Eight interfaces therefore leave 13.6 mm at
+reset depends on the weight of each bar. The 26 mm radius cam has 12 mm
+eccentricity, a 1 mm park gap and a flat at 37 mm from the shaft centre.
+The flat gives 22 mm of lift, with a small rise just to either side. Each
+interface costs 0.8 mm of lift. Eight interfaces therefore leave 15.6 mm at
 the last readout. A 10 mm threshold separates the nominal high and low.
 
 Each simulated cycle samples a full revolution in one-degree steps. Two
@@ -46,7 +46,7 @@ repeatability, required torque or resistance to binding.
 The first lever routes the crank pulse to one of two bars. The second lever
 shifts both. In position 00 no flag rises. In 01 or 10 the selected bar lifts
 S0. In 11 its other tooth lifts S1 instead. Read the windows on the fixed
-top deck. Both high positions are 18.4 mm above their rest stops.
+top deck. Both high positions are 20.4 mm above their rest stops.
 
 ## Four-bit placement
 
@@ -79,3 +79,13 @@ acts at the centre of the cam flat. The coefficient, density, load points
 and engagement are assumptions. This comparison guides placement. Measuring
 crank torque requires real parts, the printed infill distribution, guide
 friction, flex and the rotating cam contact.
+
+## Motion budget
+
+The first design allowed only 3.6 mm above the threshold at the furthest
+flag. The current cam adds 2 mm. Shorter 46 mm shoes and taller 64 mm
+guide walls retain at least 41 mm of engagement over the 23 mm checked
+sweep. At that limit a shoe ends 2 mm below the next parallel frame.
+The index step cut into the inner top of one shoe points toward the
+positive end of its deck. Only output slots have windows. Colour the
+recessed 4 mm stripe on each flag and the numerals on the housing.
