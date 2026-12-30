@@ -17,6 +17,7 @@ def replay(path, height):
     modes = set()
     layers = set()
     deposited = moves = 0
+    estimate = None
     for line in path.read_text().splitlines():
         if line.startswith('; filament used [mm]'):
             estimate = float(line.split('=')[1])
@@ -48,15 +49,15 @@ def replay(path, height):
         elif cmd not in ('M104', 'M109', 'M106', 'M107', 'M84', 'M140', 'M190'):
             raise ValueError(f'Unsupported command {line}')
     assert layers == set(range(1, round(height / .2) + 1)), (height, len(layers))
-    assert math.isclose(estimate, deposited, rel_tol=.01), (estimate, deposited)
+    assert estimate is not None and math.isclose(estimate, deposited, rel_tol=.01), (estimate, deposited)
     return len(layers), moves, round(deposited, 2)
 
 
 def slice_one(slicer, stl, data):
     count, = struct.unpack_from('<I', data, 80)
     assert len(data) == 84 + 50 * count and count
-    xyz = [p for _, *pts in struct.iter_unpack('<3f3f3f3f2x', data[84:])
-           for p in (pts[2:5], pts[5:8], pts[8:11])]
+    xyz = [p for face in struct.iter_unpack('<12x9f2x', data[84:])
+           for p in (face[:3], face[3:6], face[6:])]
     bounds = [(min(axis), max(axis)) for axis in zip(*xyz)]
     assert bounds[2][0] == 0 and all(0 < hi-lo <= 220 for lo, hi in bounds), bounds
     with tempfile.TemporaryDirectory() as tmp:

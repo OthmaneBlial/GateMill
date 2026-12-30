@@ -8,6 +8,7 @@ from tempfile import TemporaryDirectory
 
 from check import check
 from geometry import rows
+from mock_printer import replay
 
 
 def compare(reference, new):
@@ -17,7 +18,22 @@ def compare(reference, new):
         assert (reference/name).read_bytes() == (new/name).read_bytes(), reference/name
 
 
+def printer_checks(job):
+    program = 'G21\nG90\nM82\nG1 X12 Z0.2 E1\nG92 E0\nG1 Y20 Z0.4 E2\n; filament used [mm] = 3\n'
+    job.write_text(program)
+    assert replay(job, .4) == (2, 2, 3)
+    for old, new in [('G90', 'G91'), ('X12', 'X221'), ('Z0.2', 'Z0.4'),
+                     ('E2', 'E0'), ('= 3', '= 4'), ('filament', 'missing')]:
+        job.write_text(program.replace(old, new))
+        try:
+            replay(job, .4)
+        except (ValueError, AssertionError):
+            continue
+        raise AssertionError(f'printer accepted {old} replaced by {new}')
+
+
 def verify(tmp):
+    printer_checks(tmp/'mock.gcode')
     for source in sorted(Path('examples').glob('*.gm')):
         name = source.stem
         out = tmp/name
