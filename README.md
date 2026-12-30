@@ -7,11 +7,14 @@ run this from the repository root. Choose a new or empty output directory.
 blood run -- examples/add4.gm build/add4
 ```
 
-**256 of 256 sums passed** in both the [gate network](machines/add4/simulation.csv)
-and the [motion check on the STL surfaces](validation/motion/add4.csv).
-The [printer mock](validation/printing/add4.csv) replayed slicer paths
-for 20 distinct models covering 94 printed parts. **No machine has been
-printed or tested on a bench.**
+**256 of 256 sums passed** in the [gate network](machines/add4/simulation.csv),
+the [STL motion check](validation/motion/add4.csv) and a [contact simulation
+with the selectors held at their stops](validation/dynamics/add4.csv).
+The last test ran 266 crank turns, including repeats.
+
+The [printer mock](validation/printing/add4.csv) replayed slicer paths for
+20 distinct models covering 94 parts. **No machine has been printed or
+tested on a bench.**
 
 [Download the A4 guide](docs/GateMill.pdf) · [STL files](machines/add4/stl) ·
 [Parts and quantities](machines/add4/bom.csv) · [Hardware](machines/add4/hardware.csv)

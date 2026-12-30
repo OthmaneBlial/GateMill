@@ -66,12 +66,11 @@ def verify(tmp):
         subprocess.run(['./gatemill', source, out], check=True)
         compare(Path('machines')/name, out)
         check(out, tmp/'motion')
+        contact_report(out)
         if name == 'add4':
             contact_report(out, '-friction-035', focused=True)
             contact_report(out, '-moving', focused=True)
-        else:
-            contact_report(out)
-        if name == 'chain':
+        elif name == 'chain':
             contact_report(out, '-moving')
         plan = ET.parse(out/'plan.svg')
         for r in rows(out/'assembly.csv'):
