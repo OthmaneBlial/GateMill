@@ -30,6 +30,22 @@ The [workflow](../.github/workflows/verify.yml) runs these checks on Linux,
 repeats the contact simulations for the three smaller machines and moves
 the pins and levers on the one-bit stack.
 
+The [web simulator](../site) reads the same flag heights as the motion
+check. The test compares its data, PDF and all four ZIP kits with the
+files in this checkout. To refresh the downloads after changing the
+machines, stage the updated examples and machine files first, then run
+the following from the repository root.
+
+```sh
+cp docs/GateMill.pdf site/
+cp validation/motion/add4.csv site/
+tree=$(git write-tree)
+for m in and chain add1 add4; do
+  git archive --format=zip -9 --prefix="GateMill-$m/" -o "site/kits/$m.zip" "$tree" "examples/$m.gm" "machines/$m"
+done
+python tests/reproduce.py
+```
+
 ## Logic and geometry
 
 [Gate outputs](../machines/add4/simulation.csv) come from topological

@@ -6,6 +6,7 @@ from pathlib import Path
 import subprocess
 import xml.etree.ElementTree as ET
 from tempfile import TemporaryDirectory
+from zipfile import ZipFile
 
 from check import check
 from geometry import rows
@@ -72,11 +73,18 @@ def contact_report(out, suffix='', focused=False, cycles=3):
 
 def verify(tmp):
     printer_checks(tmp/'mock.gcode')
+    site = Path('site')
+    assert (site/'GateMill.pdf').read_bytes() == Path('docs/GateMill.pdf').read_bytes()
     for source in sorted(Path('examples').glob('*.gm')):
         name = source.stem
         out = tmp/name
         subprocess.run(['./gatemill', source, out], check=True)
-        compare(Path('machines')/name, out)
+        machine = Path('machines')/name
+        compare(machine, out)
+        with ZipFile(site/'kits'/f'{name}.zip') as kit:
+            for path in [source, *machine.rglob('*')]:
+                if path.is_file():
+                    assert kit.read(f'GateMill-{name}/{path.as_posix()}') == path.read_bytes(), path
         check(out, tmp/'motion')
         contact_report(out)
         if name == 'add4':
@@ -98,6 +106,7 @@ def verify(tmp):
             assert sha256((out/'stl'/part['stl']).read_bytes()).hexdigest() == receipt['sha256']
             assert int(receipt['layers_each']) > 0 and int(receipt['extruding_moves_each']) > 0
     compare(Path('validation/motion'), tmp/'motion')
+    assert (site/'add4.csv').read_bytes() == (tmp/'motion/add4.csv').read_bytes()
     busy = tmp/'add4'
     refused = subprocess.run(['./gatemill', 'examples/and.gm', busy], capture_output=True)
     assert refused.returncode and b'destination must be empty' in refused.stderr
