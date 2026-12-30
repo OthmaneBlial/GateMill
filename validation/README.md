@@ -1,0 +1,95 @@
+# Test bench
+
+All results in this directory come from software. Physical tests completed
+to date **0**. Do not treat successful slicing as evidence that parts fit
+after printing.
+
+## Repeat from a clean checkout
+
+Use Blood 0.0.27. The compiler has no Python or CAD dependency. For the
+independent mesh checks, use Python 3.13 with the pinned test dependencies.
+Keep the virtual environment outside the Blood package.
+
+```sh
+blood check --frozen
+blood lint --frozen
+blood test --frozen --release
+blood build --frozen --release
+python3.13 -m venv ../gatemill-qa
+. ../gatemill-qa/bin/activate
+python -m pip install -r tests/requirements.txt
+python tests/reproduce.py
+```
+
+The check regenerates each build in an empty temporary directory and
+compares every file byte for byte. It checks mesh integrity, motion,
+hardware clearances and consistency with the slicer receipts. It also
+checks that the compiler refuses to overwrite a populated directory.
+The [workflow](../.github/workflows/verify.yml) runs these checks on Linux.
+
+## Logic and geometry
+
+[Gate outputs](../machines/add4/simulation.csv) come from topological
+evaluation of the netlist. The reference column uses unsigned arithmetic.
+[Motion results](motion/add4.csv) come from a second computation on the
+actual STL surfaces. The checker reads the upward faces and finds which
+ones overlap the next bar, then verifies this against the routing file.
+It derives each output from the travel of its stripe at 180 degrees.
+The first five displacement columns give the nominal S0 through S4
+travel in mm. The last column gives the smallest raised flag during the
+20 tolerance trials, or zero when no flag rises. See [the mechanism
+notes](../docs/MECHANISM.md) for assumptions.
+
+## Virtual printer
+
+Run [PrusaSlicer 2.9.8](https://github.com/prusa3d/PrusaSlicer/releases/tag/version_2.9.8)
+in command-line mode. Set the path to its executable in the following
+command, or omit the option if `prusa-slicer` is on PATH.
+
+```sh
+python tests/mock_printer.py --slicer /path/to/PrusaSlicer machines/and machines/chain machines/add1 machines/add4
+```
+
+[Print receipts](printing) record each STL digest, quantity, layers,
+extruding moves and estimated filament length. The mock slices one
+example per unique mesh. It replays the resulting absolute XYZ/E
+instructions offline, checks the 220 mm build volume and deposition on
+every 0.2 mm layer, then accounts for all copies. The profile uses a
+0.4 mm nozzle, 1.75 mm filament, three perimeters, 20% infill and no
+skirt. It discards the temporary G-code. No printer connection or
+firmware is involved. These paths do not test bed adhesion, bridging,
+dimensional accuracy or strength. Reslice with a calibrated printer profile.
+
+## Contact dynamics
+
+```sh
+python -m pip install mujoco==3.4.0
+python tests/dynamics.py machines/and machines/chain machines/add1
+python tests/dynamics.py --focused machines/add4
+```
+
+Remove `--focused` for the full input sweep. Each setting starts with
+the carriages fixed at the prescribed stops. The [MuJoCo model](../tests/dynamics.py)
+reconstructs the bars and frame from the actual mesh files. The drive
+has one controlled hinge. Each bar can move and rotate about all three
+axes. Gravity, inertia and contacts determine its motion. The logical
+answers enter only at the comparison step.
+
+The assumed material is uniform at 1,250 kg/m³. Sliding friction is 0.20.
+The cam uses its convex outer surface. The solver advances in 0.5 ms steps,
+taking 1.2 s per half turn and dwelling for 0.18 s. Repeated turns use the
+same running simulation. The CSV records flag heights, the largest residual
+vertical offset at reset, model drive torque, tracking lag and contact
+penetration. The checks require the reference result, less than 0.25 mm
+of reset error and penetration, and less than 0.15 radian of lag.
+
+| Fixture | Settings | Model cycles | Smallest high |
+|---|---:|---:|---:|
+| [AND](dynamics/and.csv) | 4 | 12 | 20.545 mm |
+| [AND → XOR](dynamics/chain.csv) | 8 | 24 | 17.657 mm |
+| [Half adder](dynamics/add1.csv) | 4 | 12 | 20.198 mm |
+
+These numbers are solver outputs. The model omits play in the clamped
+frame and axle, changes to selector positions under load, infill, elastic
+deformation, wear and surface texture. The torque column cannot predict
+how the crank will feel in a printed assembly.
