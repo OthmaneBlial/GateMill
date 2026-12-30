@@ -148,6 +148,28 @@ This fix did not change the print files or the penetration limit. The
 corrected model passed ten consecutive 14 + 15 turns at μ = 0.20 and
 five with the step halved to 0.25 ms.
 
+### A bar against its end wall
+
+An extended switching test started with the four examples, returned
+to zero, then alternated 15 + 15 and 0 + 0 ten times. It went on to
+change one lever at a time. On turn 69, changing from 3 + 14 to 3 + 10,
+the original box contact model reported **7.994114 mm** of penetration
+between R3.1 and G3. The turn failed. Starting from the saved state
+at half the timestep gave another impossible depth of 7.998937 mm.
+
+The recorded position and orientation put the nearest corner only
+**0.000220 mm** past the face of the end wall. The [regression test](../tests/guide_contact.py)
+reconstructs that pose and checks the distance with the beam represented
+by its eight corners. This selects [MuJoCo's convex mesh collision
+algorithm](https://mujoco.readthedocs.io/en/3.4.0/computation/index.html#convex-collisions).
+It gave 0.000219 mm. The test compares all eight corners on each of
+146 bar blocks against the STL geometry within 0.00001 mm.
+
+Repeating that one turn from the saved state with convex blocks at
+the original 0.5 ms timestep gave 13, a peak penetration of 0.0421 mm
+and 0.0006 mm of reset error. The STLs and the 0.25 mm failure threshold
+are unchanged. The fixed and moving selector CSVs use the box model.
+
 ### Why each input has a pin
 
 The [first lever design](https://github.com/OthmaneBlial/GateMill/tree/5151eda)

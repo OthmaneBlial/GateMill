@@ -2,6 +2,7 @@
 
 import argparse
 import csv
+from itertools import product
 from math import cos, pi
 from pathlib import Path
 
@@ -15,8 +16,14 @@ def metres(xyz):
     return ' '.join(f'{v*.001:.9g}' for v in xyz)
 
 
-def box(b):
+def box(b, hulls=None):
     pos = metres(b.mean(0))
+    if hulls is not None:
+        # Keep the same solid but use convex collision detection for near-parallel faces.
+        name = f'block{len(hulls)}'
+        corners = np.array(list(product(*(b - b.mean(0)).T)))
+        hulls.append(f'<mesh name="{name}" vertex="{metres(corners.ravel())}"/>')
+        return f'<geom type="mesh" mesh="{name}" pos="{pos}"/>'
     size = metres((b[1]-b[0])/2)
     return f'<geom type="box" pos="{pos}" size="{size}"/>'
 
@@ -47,18 +54,20 @@ def selector(xml, m, d, state, guide, drag):
     xml.append('</body>')
 
 
-def model_for(m, case, friction, drag):
+def model_for(m, case, friction, drag, convex_bars=False):
     state = {d: int(case[name[0].lower()]) >> int(name[1:]) & 1 for d, name in m.inputs.items()}
     cam = m.meshes['cam'].vertices @ rotation(90, 0).T
     # The follower sees only the outer convex surface, never the shaft bore.
     rim = cam[np.linalg.norm(cam[:, [0, 2]], axis=1) > 5]
+    hulls = [] if convex_bars else None
     xml = [f'''<mujoco>
     <compiler angle="radian"/>
     <option timestep=".0005" cone="elliptic" impratio="5" solver="Newton"
             iterations="40" tolerance="1e-8" integrator="implicitfast"/>
     <default><geom density="1250" friction="{friction} .001 .0001"
                    solref=".0012 1" solimp=".97 .99 .0001"/></default>
-    <asset><mesh name="cam" vertex="{metres(rim.flatten())}"/></asset>
+    <asset><mesh name="cam" vertex="{metres(rim.flatten())}"/>''',
+           f'''</asset>
     <worldbody><body name="rotor" pos="{metres(m.origins['E'])}">
     <joint type="hinge" axis="0 1 0" name="crank" armature=".00015" damping=".002"/>
     <geom type="mesh" mesh="cam"/></body>''']
@@ -75,7 +84,7 @@ def model_for(m, case, friction, drag):
             continue
         center = bounds(b).mean(0)
         xml.append(f'<body name="{k}" pos="{metres(center)}"><freejoint/>')
-        xml.extend(box(r-center) for r in b)
+        xml.extend(box(r-center, hulls) for r in b)
         if k in m.markers:
             stripe = np.zeros(3)
             stripe[2] = b[:, 0, 2].min()+4-center[2]
@@ -85,6 +94,8 @@ def model_for(m, case, friction, drag):
     xml.append('''</worldbody><actuator>
     <position name="hand" joint="crank" kp="6" kv=".06" forcerange="-.45 .45"/>
     </actuator></mujoco>''')
+    if hulls:
+        xml.insert(1, ''.join(hulls))
     return mj.MjModel.from_xml_string(''.join(xml))
 
 
@@ -92,9 +103,9 @@ def run(m, case, friction, reps, drag):
     return turns(m, [case]*reps, friction, drag)
 
 
-def turns(m, cases, friction, drag, select=None):
+def turns(m, cases, friction, drag, select=None, *, convex_bars=False):
     """Run on a single model, retaining all positions between revolutions."""
-    model = model_for(m, cases[0], friction, drag)
+    model = model_for(m, cases[0], friction, drag, convex_bars)
     data = mj.MjData(model)
     mj.mj_forward(model, data)
     ids = [model.site(k).id for k in sorted(m.markers, key=m.markers.get)]
