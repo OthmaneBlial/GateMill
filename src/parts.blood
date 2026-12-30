@@ -24,7 +24,7 @@ fn shift(state: u64) -> i64 {
 
 // Bit 2*j+s couples this bar to lane j above when selector s is set.
 // Print the broad side flat. Local STL (X,Y,Z) = deck (x,z,-y).
-fn bar(mask: u64) -> Mesh {
+fn bar(mask: u64) -> Solid {
     let s = Solid {}
     let w = 2 * HALF_BAR
     s.box(-END, END, 0, 80, 0, w)
@@ -39,7 +39,7 @@ fn bar(mask: u64) -> Mesh {
             s.box(x - HALF_TOOTH, x + HALF_TOOTH, 80, PITCH - GAP, 0, w)
         }
     }
-    s.mesh()
+    s
 }
 
 // Recessed numerals and the line between low and high are on the outside.

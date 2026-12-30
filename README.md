@@ -17,7 +17,8 @@ A file declares one combinational function. Both inputs have the same unsigned
 width, `u1` through `u4`. Use both names once, in either order. Addition
 returns one extra bit for carry. Bitwise `&`, `|` and `^` preserve the width.
 
-The compiler writes STL files, part counts, hardware, placements, contacts,
+The compiler writes STL files, a [printable assembly sheet](machines/add4/plan.svg),
+part counts, hardware, placements, contacts,
 the netlist and a simulation table to a new directory. The four-bit example produces 17 gates. Its 256 simulated
 results agree with integer addition. Run `blood test` to repeat the checks.
 

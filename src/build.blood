@@ -19,11 +19,12 @@ fn Part.mesh(p: Part) -> Mesh {
         .Base => foundation(), .Foot => foot(), .Cam => cam(), .Crank => crank(), .Collar => collar(),
         .Deck => deck(false), .Slide => carriage(false,0), .ReadSlide => carriage(false,1),
         .Cap => deck(true), .Twin => carriage(true,2),
-        .Guide => carriage(true,1), .Lever => lever(), .Keeper => keeper(), .Bar(m) => bar(m),
+        .Guide => carriage(true,1), .Lever => lever(), .Keeper => keeper(), .Bar(m) => bar(m).mesh(),
     }
 }
 
 struct Plan {
+    drawing: str
     selectors: u64
     parts: Vec<Part> = []
     counts: Vec<u64> = []
@@ -48,6 +49,15 @@ priv fn xy(d: u64, x: i64, y: i64) -> (i64, i64) {
     if d % 2 == 0 { (x,y) } else { (-y,x) }
 }
 
+priv fn slide(l: Layer, fixed: bool) -> Part {
+    let windows = [r.slot for r in l.rails if r.label.starts_with("S")]
+    if fixed {
+        if windows.len() == 2 { .Twin } else { .Guide }
+    } else {
+        if windows.is_empty() { .Slide } else { .ReadSlide }
+    }
+}
+
 priv fn Plan.layer(mut p: Plan, d: u64, layers: [Layer]) {
     let l = layers[d]
     let fixed = d+1 == layers.len()
@@ -56,13 +66,7 @@ priv fn Plan.layer(mut p: Plan, d: u64, layers: [Layer]) {
     let off = if fixed { 0 } else { shift(0) }
     let (u,v) = xy(d, off, 0)
     p.place("D$d", if fixed { .Cap } else { .Deck }, l.input, 0,0,z-90,0,yaw)
-    let windows = [r.slot for r in l.rails if r.label.starts_with("S")]
-    let slide: Part = if fixed {
-        if windows.len() == 2 { .Twin } else { .Guide }
-    } else {
-        if windows.is_empty() { .Slide } else { .ReadSlide }
-    }
-    p.place("G$d", slide, l.input, u,v,z-40,0,yaw)
+    p.place("G$d", slide(l,fixed), l.input, u,v,z-40,0,yaw)
     if !fixed {
         let (x,y) = xy(d,-890,0)
         // The leading edge of the arm meets the far corner of the fork.
@@ -91,7 +95,7 @@ priv fn Plan.layer(mut p: Plan, d: u64, layers: [Layer]) {
 }
 
 fn plan(layers: [Layer]) -> Plan {
-    let p = Plan { selectors: layers.len() - 1 }
+    let p = Plan { selectors: layers.len() - 1, drawing: drawing(layers) }
     p.place("F", .Base, "-", 0,0,-880,0,0.0)
     for i in 0..4u64 {
         let x: i64 = if i < 2 { -760 } else { 760 }
@@ -121,6 +125,7 @@ fn Plan.write(p: Plan, dir: str) needs { std.sys.Fs } fails { std.sys.IoError } 
     let hardware = "item,quantity\n8 mm round shaft x 220 mm,1\nM5 threaded rod x $rod mm,4\nM5 nut,8\nM5 washer OD 10 mm,8\nM3 x 20 mm screw,$keepers\nM3 nut,$keepers\nM3 washer,${2*keepers}\nM4 x 25 mm pivot screw,${p.selectors}\nM4 locknut,${p.selectors}\nM4 flat washer 0.6 mm,${3*p.selectors}\n"
     std.sys.write_text("$dir/hardware.csv", hardware)?
     std.sys.write_text("$dir/bom.csv", list)?
+    std.sys.write_text("$dir/plan.svg", p.drawing)?
     std.sys.write_text("$dir/assembly.csv", p.poses)?
     std.sys.write_text("$dir/links.csv", p.links)?
 }

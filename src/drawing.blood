@@ -1,0 +1,51 @@
+namespace gatemill
+
+// Six SVG units per mm of paper. One fifth of a unit per model tenth = 1:3.
+priv fn profile(mut svg: str, d: u64, rail: Rail) {
+    let cx = match rail.slot { 1 => 432i64, 0 => 744, _ => 1056 }
+    let ink = if rail.label.starts_with("S") { "#b7461b" } else { "#106660" }
+    let id = "R$d.${rail.slot}"
+    svg.push("<g id='$id'><g transform='translate($cx 103) scale(.2 -.2)'>")
+    let shape = bar(rail.teeth)
+    for r in shape.blocks {
+        let c: view str = if r.fill { ink } else { "#ffffff" }
+        svg.push("<rect x='${r.x0}' y='${r.y0}' width='${r.x1-r.x0}' height='${r.y1-r.y0}' fill='$c'/>")
+    }
+    svg.push("</g><text x='$cx' y='129' text-anchor='middle'>$id  ·  bar-${rail.teeth}  ·  ${rail.label}</text></g>\n")
+}
+
+fn drawing(layers: [Layer]) -> str {
+    let n = layers.len()
+    let h = 522 + n*140
+    let height = h.to_f64()/6.0
+    let svg = "<svg xmlns='http://www.w3.org/2000/svg' width='210mm' height='${height}mm' viewBox='0 0 1260 $h' role='img' aria-labelledby='title desc'>\n"
+    svg.push("<title id='title'>GateMill · $n deck assembly plan</title>")
+    svg.push("<desc id='desc'>Install bars from the bottom row upward. Each cell gives the part, signal and orientation. Orange bars display the result.</desc>")
+    svg.push("<rect width='1260' height='$h' fill='#fff'/><g font-family='Arial, sans-serif' font-size='21' fill='#122f38'>")
+    svg.push("<rect x='48' y='42' width='12' height='94' fill='#d45827'/><text x='84' y='89' font-weight='700' font-size='55'>GateMill</text>")
+    svg.push("<text x='86' y='130' font-size='24'>Bar placement   /   $n decks</text>")
+    svg.push("<text x='1212' y='83' text-anchor='end' font-size='28' font-weight='700'>Build from the bottom up</text>")
+    svg.push("<text x='1212' y='126' text-anchor='end'>Profiles 1:3 at actual size   ·   Dimensions in mm</text>")
+    svg.push("<rect x='48' y='169' width='1164' height='69' fill='#122f38'/><g fill='#fff' font-weight='700' font-size='22'>")
+    svg.push("<text x='68' y='212'>LEVEL / INPUT</text><g text-anchor='middle'><text x='432' y='212'>Slot 1  /  −22</text><text x='744' y='212'>Slot 0  /  0</text><text x='1056' y='212'>Slot 2  /  +22</text></g></g>")
+    for row in 0..n {
+        let d = n-1-row
+        let l = layers[d]
+        let axis = if d % 2 == 0 { "+X" } else { "+Y" }
+        let fixed = row == 0
+        let name = slide(l,fixed).name()
+        let bg = if fixed { "#ffecdc" } else { "#e5f0ec" }
+        svg.push("<g transform='translate(0 ${238+row*140})'>")
+        svg.push("<rect x='48' width='228' height='140' fill='$bg'/><text x='68' y='41' font-size='30' font-weight='700'>D$d   /   ${l.input}</text>")
+        svg.push("<text x='68' y='80'>G$d  $name</text><text x='68' y='114'>Step toward $axis</text>")
+        for r in l.rails { profile(mut svg,d,r) }
+        svg.push("<path d='M48 140H1212M276 0V140M588 0V140M900 0V140M1212 0V140' fill='none' stroke='#a6bab9' stroke-width='1.5'/></g>\n")
+    }
+    svg.push("<g transform='translate(48 ${h-242})' font-size='23'>")
+    svg.push("<text y='22' font-size='26' font-weight='700'>Orientation</text><text y='62'>Face the positive end of each deck. Slots run left to right. The stepped shoe faces you.</text>")
+    svg.push("<text y='100'>Use four K keepers per deck. Fit lever L to each input. The top frame is the cap.</text>")
+    svg.push("<text y='138'>Orange marks a result bar. Paint the stripe in the recess on its stepped end.</text>")
+    svg.push("<path d='M0 173H300M0 165V181M300 165V181' stroke='#122f38' stroke-width='3'/><text x='318' y='181' font-size='19'>50 mm</text>")
+    svg.push("<text x='1164' y='181' font-size='19' text-anchor='end'>See assembly.csv for every part and its position</text></g></g></svg>\n")
+    svg
+}

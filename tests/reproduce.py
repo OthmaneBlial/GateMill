@@ -3,6 +3,7 @@
 from hashlib import sha256
 from pathlib import Path
 import subprocess
+import xml.etree.ElementTree as ET
 from tempfile import TemporaryDirectory
 
 from check import check
@@ -23,6 +24,12 @@ def verify(tmp):
         subprocess.run(['./gatemill', source, out], check=True)
         compare(Path('machines')/name, out)
         check(out, tmp/'motion')
+        plan = ET.parse(out/'plan.svg')
+        for r in rows(out/'assembly.csv'):
+            if r['id'].startswith('R'):
+                cell = plan.find(f".//*[@id='{r['id']}']")
+                assert cell is not None
+                assert f"{r['id']}  ·  {r['part']}  ·  {r['signal']}" in ''.join(cell.itertext())
         actual = rows(out/'bom.csv')
         printed = rows(Path('validation/printing')/f'{name}.csv')
         assert len(actual) == len(printed)
