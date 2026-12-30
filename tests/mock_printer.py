@@ -11,11 +11,12 @@ import subprocess
 import tempfile
 
 
-def replay(path, height):
+def replay(path, height, *, base=False):
     """Model the slicer's absolute XYZ/E dialect. Never open a device."""
     pos = dict.fromkeys('XYZE', 0.0)
     modes = set()
     layers = set()
+    bridges = {33: [], 187: []}  # Bearing centres on the 220 mm bed.
     deposited = moves = 0
     estimate = None
     for line in path.read_text().splitlines():
@@ -43,12 +44,28 @@ def replay(path, height):
                 assert modes == {'G21', 'G90', 'M82'}, modes
                 layer = round(pos['Z'] / .2)
                 assert abs(pos['Z'] - layer * .2) < 1e-4 and layer >= 1
+                if base and 345 < layer <= 389:
+                    # Check centrelines from Z=69 to 77.6 in the axle openings,
+                    # then require transverse paths on the first roof layer.
+                    lo, hi = sorted((prev['X']-110, pos['X']-110))
+                    if layer < 389:
+                        assert hi <= -4.3 or lo >= 4.3, ('blocked axle', line)
+                    elif lo <= -4.3 and hi >= 4.3 and prev['Y'] == pos['Y']:
+                        for y, paths in bridges.items():
+                            if abs(pos['Y']-y) <= 7:
+                                paths.append(pos['Y'])
                 layers.add(layer)
                 moves += 1
                 deposited += delta
         elif cmd not in ('M104', 'M109', 'M106', 'M107', 'M84', 'M140', 'M190'):
             raise ValueError(f'Unsupported command {line}')
     assert layers == set(range(1, round(height / .2) + 1)), (height, len(layers))
+    if base:
+        for y, paths in bridges.items():
+            paths.sort()
+            assert paths and paths[0] <= y-5.5 and paths[-1] >= y+5.5, ('missing bridge', y)
+            assert all(b-a <= .5 for a, b in zip(paths, paths[1:])), ('gap in bridge', y)
+            print(f'MOCK bearing at Y={y} mm: {len(paths)} transverse roof paths')
     assert estimate is not None and math.isclose(estimate, deposited, rel_tol=.01), (estimate, deposited)
     return len(layers), moves, round(deposited, 2)
 
@@ -71,7 +88,7 @@ def slice_one(slicer, stl, data):
         ], check=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         if re.search(r'warning|repair|error', result.stdout, re.I):
             raise ValueError(result.stdout)
-        return replay(job, bounds[2][1])
+        return replay(job, bounds[2][1], base=stl.name == 'base.stl')
 
 
 def main():

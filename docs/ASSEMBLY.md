@@ -32,7 +32,10 @@ check its 50 mm scale. The silhouettes are at 1:3.
 - Begin with one carriage, an 8 mm thick bar, a collar and one deck. Check
   a free drop through both 8.6 wide slots, a 10 mm carriage stroke and
   shaft fit. Remove first-layer lips and stringing. Inspect the base's
-  two 8.6 mm square bearing holes for sag across their roofs.
+  two 8.6 mm square bearing holes for sag across their roofs. In the
+  slicer preview, check that the first roof layer crosses the short
+  8.6 mm span between walls. Try the bare axle through both bearings
+  together and check free rotation before bonding the hubs.
 - Use callipers, a square, small files, spanners and drivers. Have a
   gap-filling adhesive compatible with the printed material and the axle,
   contrasting paint and removable labels. Keep paint off sliding faces.

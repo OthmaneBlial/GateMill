@@ -59,8 +59,15 @@ instructions offline, checks the 220 mm build volume and deposition on
 every 0.2 mm layer, then accounts for all copies. The profile uses a
 0.4 mm nozzle, 1.75 mm filament, three perimeters, 20% infill and no
 skirt. It discards the temporary G-code. No printer connection or
-firmware is involved. These paths do not test bed adhesion, bridging,
-dimensional accuracy or strength. Reslice with a calibrated printer profile.
+firmware is involved.
+
+The base has two 8.6 mm square holes for the axle. The mock checked
+that no extrusion centreline entered either hole between Z = 69 and
+77.6 mm. On the first layer above them, **26 paths crossed each opening**
+from wall to wall. The test requires at least 11 mm of coverage across
+the 14 mm depth, with at most 0.5 mm between adjacent paths. It checks
+the bridge direction and spacing. Only a print can reveal sag, bed
+adhesion, dimensional error and strength. Reslice with a calibrated profile.
 
 | Build | Distinct models | Copies | Estimated 1.75 mm filament |
 |---|---:|---:|---:|
