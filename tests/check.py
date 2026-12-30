@@ -39,7 +39,7 @@ def drive(m):
     base = m.fixed['R0.0'][0]
     assert base[0, 0]+10 <= -36 and base[1, 0] >= 36
     assert np.allclose(base[:, 1:], [[-4, 0], [4, 8]])
-    return lifts
+    return heights.max(axis=1)-15
 
 
 def mesh_links(m):
@@ -174,6 +174,31 @@ def lever_sweep(m):
             assert np.isclose(dx, 10 if direction == 1 else 0)
 
 
+def repeat(m, contacts, switches, travel, rng):
+    """20 quasi-static cycles. Include both adverse tolerance corners."""
+    minima = []
+    for trial in range(20):
+        if trial < 2:
+            offset = .2 if trial == 0 else -.2
+            errors = np.full(len(m.inputs), -offset)
+        else:
+            offset = rng.uniform(-.2, .2)
+            errors = rng.uniform(-.2, .2, len(m.inputs))
+        lift = {'R0.0': np.maximum(0, travel+offset)}
+        for d in m.inputs:
+            for low in m.rails[d]:
+                if low not in lift:
+                    continue
+                for high, gap in contacts.get((low, switches[d]), []):
+                    lift[high] = np.maximum(0, lift[low]-gap-errors[d])
+        for k, motion in lift.items():
+            assert motion[0] == motion[-1] == 0 and motion.max() <= 21
+            if k in m.markers:
+                assert motion[180] >= 10
+                minima.append(motion[180])
+    return round(min(minima), 2) if minima else 0
+
+
 def check(path, reports):
     m = Machine(path)
     lifts = drive(m)
@@ -181,9 +206,12 @@ def check(path, reports):
     pairs = swept_pairs(m)
     lever_sweep(m)
     states, readings = [], []
+    rng = np.random.default_rng(42)
+    has_z = 'z' in m.cases[0]
+    assert len({tuple(case.values()) for case in m.cases}) == len(m.cases) == 2**len(m.inputs)
     for case in m.cases:
         a, b = int(case['a']), int(case['b'])
-        switches = {d: (a if name[0] == 'A' else b) >> int(name[1:]) & 1
+        switches = {d: int(case[name[0].lower()]) >> int(name[1:]) & 1
                     for d, name in m.inputs.items()}
         peak = propagate(m, contacts, switches, 21)
         read = propagate(m, contacts, switches, float(lifts[180]))
@@ -191,12 +219,16 @@ def check(path, reports):
         result = sum(1 << bit for k, bit in m.markers.items() if read.get(k, 0) >= 10)
         assert result == int(case['network']) == int(case['reference']), (case, result)
         states.append((switches, peak))
-        readings.append([a, b, result, *[read.get(k, 0) for k in m.markers]])
+        inputs = [a, b, int(case['z'])] if has_z else [a, b]
+        minimum = repeat(m, contacts, switches, lifts, rng)
+        readings.append([*inputs, result, *[read.get(k, 0) for k in m.markers], 20, minimum])
     checks = sweep(m, pairs, states)
     reports.mkdir(parents=True, exist_ok=True)
     with (reports/f'{path.name}.csv').open('w', newline='') as f:
         writer = csv.writer(f, lineterminator='\n')
-        writer.writerow(['a', 'b', 'mechanical', *[f'S{b}_mm' for b in m.markers.values()]])
+        args = ['a', 'b', 'z'] if has_z else ['a', 'b']
+        writer.writerow([*args, 'mechanical', *[f'S{b}_mm' for b in m.markers.values()],
+                         'mock_cycles', 'min_high_mm'])
         writer.writerows(readings)
     print(f'{path}: {len(m.meshes)} solids, {len(m.parts)} parts, {len(m.links)} links, '
           f'{len(states)} states, {checks} relative sweeps, {clearance:g} mm off-tooth gap')

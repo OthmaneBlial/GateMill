@@ -16,7 +16,8 @@ fn tooth(level: u64, slot: u64, state: u64) -> u64 {
 
 // Cut the network at one carry wire, then evaluate the actual two-output cone.
 priv fn Net.cell(n: Net, bit: u64, a: u64, b: u64, cin: u64) -> u64 {
-    let v = Vec.filled(2*n.width, 0u64)
+    if n.inputs == 3 { return 2*n.gates[0].eval([a,b]) }
+    let v = Vec.filled(n.inputs, 0u64)
     v[bit] = a
     v[bit+n.width] = b
     for g in n.gates {
@@ -33,22 +34,26 @@ priv fn Net.cell(n: Net, bit: u64, a: u64, b: u64, cin: u64) -> u64 {
 
 fn route(n: Net) -> Vec<Layer> {
     let layers: Vec<Layer> = []
-    let mut_in = Layer { input: "A0" }
-    mut_in.rails.push(Rail { slot: 0, teeth: 0, label: "drive" })
+    let incoming = Layer { input: "A0" }
+    incoming.rails.push(Rail { slot: 0, teeth: 0, label: "drive" })
     for i in 0..n.width {
         let level = layers.len()
         let next = i + 1
-        let last = next == n.width
+        let last = next == n.width && n.inputs != 3
         let b = Layer { input: "B$i" }
         let out = Layer { input: if last { "read" } else { "A$next" } }
         if !last { out.rails.push(Rail { slot: 0, teeth: 0, label: "C${next}=0" }) }
-        if n.bits[i].carry.is_some() {
+        if n.bits[i].carry.is_some() || n.inputs == 3 {
             out.rails.push(Rail { slot: 1, teeth: 0, label: if last { "S$next" } else { "C${next}=1" } })
         }
-        out.rails.push(Rail { slot: 2, teeth: 0, label: "S$i" })
+        if n.inputs == 3 {
+            out.input = "Z0"
+        } else {
+            out.rails.push(Rail { slot: 2, teeth: 0, label: "S$i" })
+        }
         // Merge (carry,A) states with identical responses to both B positions.
         let classes: Vec<u64> = []
-        for r in mut mut_in.rails {
+        for r in mut incoming.rails {
             if r.slot == 2 { continue }
             for a in 0..2u64 {
                 let key = n.cell(i,a,0,r.slot) + 4*n.cell(i,a,1,r.slot)
@@ -67,10 +72,20 @@ fn route(n: Net) -> Vec<Layer> {
                 }
             }
         }
-        layers.push(mut_in)
+        layers.push(incoming)
         layers.push(b)
-        mut_in = move out
+        incoming = move out
     }
-    layers.push(mut_in)
+    if n.inputs == 3 {
+        for r in mut incoming.rails {
+            for z in 0..2u64 {
+                if n.gates[1].eval([0,0,z,r.slot]) == 1 { r.teeth |= tooth(2,2,z) }
+            }
+        }
+        layers.push(incoming)
+        layers.push(Layer { input: "read", rails: [Rail { slot: 2, teeth: 0, label: "S0" }] })
+    } else {
+        layers.push(incoming)
+    }
     layers
 }

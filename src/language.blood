@@ -3,12 +3,15 @@ namespace gatemill
 @derive(Copy, Eq, Show)
 enum Op { Add, And, Or, Xor }
 
+struct Tail { name: str, op: Op }
+
 struct Function {
     name: str
     left: str
     right: str
     width: u64
     op: Op
+    tail: Option<Tail> = .None
 }
 
 fn Function.outputs(f: Function) -> u64 {
@@ -49,6 +52,18 @@ priv fn Parser.word(mut p: Parser) -> str fails { Invalid } {
     p.text[start..p.pos].clone()
 }
 
+priv fn Parser.operator(mut p: Parser) -> Op fails { Invalid } {
+    p.space()
+    let op: Op = if p.pos < p.text.len() {
+        match p.text.byte(p.pos) {
+            43 => .Add, 38 => .And, 124 => .Or, 94 => .Xor,
+            _ => fail Invalid { at: p.pos, message: "expected +, &, | or ^" },
+        }
+    } else { fail Invalid { at: p.pos, message: "missing operator" } }
+    p.pos += 1
+    op
+}
+
 fn parse(source: str) -> Function fails { Invalid } {
     let p = Parser { text: source.clone() }
     if p.word()? != "fn" { fail Invalid { at: 0, message: "expected fn" } }
@@ -66,27 +81,41 @@ fn parse(source: str) -> Function fails { Invalid } {
     if left == right { fail Invalid { at: p.pos, message: "duplicate input" } }
     p.expect(":")?
     if p.word()? != ty { fail Invalid { at: p.pos, message: "input widths must agree" } }
+    let third = ""
+    p.space()
+    if p.text[p.pos..].starts_with(",") {
+        p.pos += 1
+        third = p.word()?
+        if width != 1 || third == left || third == right {
+            fail Invalid { at: p.pos, message: "a chain needs three distinct u1 inputs" }
+        }
+        p.expect(":")?
+        if p.word()? != "u1" { fail Invalid { at: p.pos, message: "expected u1" } }
+    }
     p.expect(")")?
     p.expect("->")?
     let result = p.word()?
     p.expect("{")?
+    if !third.is_empty() { p.expect("(")? }
     let x = p.word()?
-    p.space()
-    let op: Op = if p.pos < source.len() {
-        match source.byte(p.pos) {
-            43 => .Add, 38 => .And, 124 => .Or, 94 => .Xor,
-            _ => fail Invalid { at: p.pos, message: "expected +, &, | or ^" },
-        }
-    } else { fail Invalid { at: p.pos, message: "missing operator" } }
-    p.pos += 1
+    let op = p.operator()?
     let y = p.word()?
     if !((x == left && y == right) || (x == right && y == left)) {
         fail Invalid { at: p.pos, message: "use each input exactly once" }
     }
+    let tail: Option<Tail> = .None
+    if !third.is_empty() {
+        p.expect(")")?
+        let outer = p.operator()?
+        if op == .Add || outer == .Add || p.word()? != third {
+            fail Invalid { at: p.pos, message: "expected a bitwise gate and the third input" }
+        }
+        tail = .Some(Tail { name: third, op: outer })
+    }
     p.expect("}")?
     p.space()
     if p.pos != source.len() { fail Invalid { at: p.pos, message: "unexpected trailing text" } }
-    let f = Function { name, left, right, width, op }
+    let f = Function { name, left, right, width, op, tail }
     if result != "u${f.outputs()}" {
         fail Invalid { at: p.pos, message: "expected result type u${f.outputs()}" }
     }

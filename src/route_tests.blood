@@ -24,3 +24,18 @@ test "eccentric clears the parked follower and seats on the high flat" {
     assert radius < 36.0
     assert (SHOE + 210) < 2*PITCH - 90
 }
+
+test "the first gate drives either input rail of the second gate" {
+    let f = parse("fn chain(a:u1,b:u1,z:u1)->u1{(a&b)^z}")?
+    let n = lower(f)
+    assert n.gates.len() == 2 && n.gates[1].x == 3
+    let stack = route(n)
+    assert stack.len() == 4 && stack[2].rails.len() == 2
+    for a in 0..2u64 {
+        for b in 0..2u64 {
+            for z in 0..2u64 { assert n.eval(a,b,z) == ((a & b) ^ z) }
+        }
+    }
+    assert (try parse("fn f(a:u1,b:u1,z:u1)->u1{(a+b)^z}")).is_err()
+    assert (try parse("fn f(a:u1,b:u1,z:u1)->u1{(a&b)^a}")).is_err()
+}

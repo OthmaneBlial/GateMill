@@ -1,0 +1,6 @@
+w0 = a[0]
+w1 = b[0]
+w2 = z[0]
+w3 = Kind.And(w0, w1)
+w4 = Kind.Xor(w3, w2)
+out[0] = w4

@@ -9,24 +9,26 @@ struct Gate { kind: Kind, x: u64, y: u64 }
 @derive(Copy)
 struct Bit { sum: u64, carry: Option<u64> = .None }
 
-// Wire numbers start with A[0..width), B[0..width), then one per gate.
-struct Net { width: u64, gates: Vec<Gate> = [], bits: Vec<Bit> = [] }
+// Wire numbers start with A[0..width), B[0..width), optional Z, then one per gate.
+struct Net { width: u64, inputs: u64, gates: Vec<Gate> = [], bits: Vec<Bit> = [] }
 
 priv fn Net.add(mut n: Net, kind: Kind, x: u64, y: u64) -> u64 {
-    let wire = 2 * n.width + n.gates.len()
+    let wire = n.inputs + n.gates.len()
     n.gates.push(Gate { kind, x, y })
     wire
 }
 
+priv fn first_gate(op: Op) -> Kind {
+    match op { .And => .And, .Or => .Or, .Xor | .Add => .Xor }
+}
+
 fn lower(f: Function) -> Net {
-    let n = Net { width: f.width }
+    let inputs = if f.tail.is_some() { 3u64 } else { 2*f.width }
+    let n = Net { width: f.width, inputs }
     let carry: Option<u64> = .None
     for i in 0..f.width {
         let j = i + f.width
-        let kind: Kind = match f.op {
-            .And => .And, .Or => .Or, .Xor | .Add => .Xor,
-        }
-        let p = n.add(kind, i, j)
+        let p = n.add(first_gate(f.op), i, j)
         let sum = p
         if f.op == .Add {
             let g = n.add(.And, i, j)
@@ -38,6 +40,7 @@ fn lower(f: Function) -> Net {
                 carry = .Some(g)
             }
         }
+        if f.tail is .Some(t) { sum = n.add(first_gate(t.op), p, 2) }
         n.bits.push(Bit { sum, carry })
     }
     n
@@ -49,11 +52,12 @@ fn Gate.eval(g: Gate, wires: [u64]) -> u64 {
     match g.kind { .And => x & y, .Or => x | y, .Xor => x ^ y }
 }
 
-fn Net.eval(n: Net, a: u64, b: u64) -> u64 {
+fn Net.eval(n: Net, a: u64, b: u64, z: u64) -> u64 {
     let wires: Vec<u64> = []
     for operand in [a, b] {
         for i in 0..n.width { wires.push((operand >> i) & 1) }
     }
+    if n.inputs == 3 { wires.push(z) }
     for g in n.gates { wires.push(g.eval(wires)) }
     let result = 0u64
     for i in 0..n.width { result |= wires[n.bits[i].sum] << i }
@@ -66,9 +70,10 @@ fn Net.describe(n: Net, f: Function) -> str {
     for i in 0..n.width {
         s.push("w$i = ${f.left}[$i]\nw${i + n.width} = ${f.right}[$i]\n")
     }
+    if f.tail is .Some(t) { s.push("w2 = ${t.name}[0]\n") }
     for i in 0..n.gates.len() {
         let g = n.gates[i]
-        s.push("w${2 * n.width + i} = ${g.kind}(w${g.x}, w${g.y})\n")
+        s.push("w${n.inputs + i} = ${g.kind}(w${g.x}, w${g.y})\n")
     }
     for i in 0..n.width {
         s.push("out[$i] = w${n.bits[i].sum}\n")
@@ -84,13 +89,21 @@ fn reference(op: Op, a: u64, b: u64) -> u64 {
 
 fn Net.simulate(n: Net, f: Function) -> str {
     let limit = 1u64 << n.width
-    let s = "a,b,network,reference\n"
+    let depth = if n.inputs == 3 { 2u64 } else { 1u64 }
+    let s = if depth == 2 { "a,b,z,network,reference\n" } else { "a,b,network,reference\n" }
     for a in 0..limit {
         for b in 0..limit {
-            let got = n.eval(a, b)
-            let want = reference(f.op, a, b)
-            assert got == want
-            s.push("$a,$b,$got,$want\n")
+            for z in 0..depth {
+                let got = n.eval(a, b, z)
+                let want = reference(f.op, a, b)
+                s.push("$a,$b,")
+                if f.tail is .Some(t) {
+                    want = reference(t.op, want, z)
+                    s.push("$z,")
+                }
+                assert got == want
+                s.push("$got,$want\n")
+            }
         }
     }
     s

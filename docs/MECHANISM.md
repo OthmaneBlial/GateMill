@@ -1,0 +1,40 @@
+# How the pulse travels
+
+The input lever shifts a carriage 10 mm between hard stops. The horizontal
+bars inside it remain free to move vertically. Each bar has a flat underside
+and a pair of tall shoes. Its top teeth carry the program. A tooth centred
+under a bar on the next deck lifts it. An offset tooth rises into empty space.
+Neighbouring decks are perpendicular, so moving a receiver along its own
+length keeps its underside over the contact point.
+
+## Two experiments before addition
+
+| Program | Printed parts | Input states | Nominal high at READ | Smallest high in the tolerance sweep |
+|---|---:|---:|---:|---:|
+| [AND](../examples/and.gm) | 33 | 4 | 18.4 mm | 17.8 mm |
+| [AND then XOR](../examples/chain.gm) | 42 | 8 | 17.6 mm | 16.8 mm |
+
+These are rigid-body calculations. [AND readings](../validation/motion/and.csv)
+and [chain readings](../validation/motion/chain.csv) include 20 simulated
+cycles per setting. The chain routes the first gate's false and true states
+onto R2.0 and R2.1 respectively. At READ the selected one rises 18.4 mm.
+With Z set low only R2.1 lifts R3.2. With Z set high only R2.0 lifts it.
+The active tooth overlaps 56 mm² and the nearest inactive tooth has 2.5 mm
+of lateral clearance at the stops.
+
+## Drive decision
+
+Both logic values can transmit the same positive stroke. This permits one
+bottom cam, with no intermediate spring, shaft or timing adjustment. The
+reset depends on the weight of each bar. The 25 mm radius cam has 11 mm
+eccentricity, a 1 mm park gap and a flat at 35 mm from the shaft centre.
+The flat gives 20 mm of lift, with a small rise just to either side. Each
+interface costs 0.8 mm of lift. Eight interfaces therefore leave 13.6 mm at
+the last readout. A 10 mm threshold separates the nominal high and low.
+
+Each simulated cycle samples a full revolution in one-degree steps. Two
+cycles combine the adverse extremes of ±0.2 mm in cam height and in every
+contact gap. Eighteen more use a fixed random seed inside those bounds.
+These are sensitivity assumptions. The model assumes full return under
+gravity, rigid parallel guides and no friction. It cannot establish physical
+repeatability, required torque or resistance to binding.

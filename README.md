@@ -33,3 +33,7 @@ teeth align with the next bar. Release the cam and gravity should reset the
 stack. [All four ideal positions](validation/motion/and.csv) matched AND.
 [Virtual printing](validation/printing/and.csv) replayed PrusaSlicer paths
 without sending anything to a printer. Hardware remains untested.
+
+[Chain two gates](examples/chain.gm) with three one-bit inputs and
+`(a & b) ^ z`. The [mechanism notes](docs/MECHANISM.md) describe the two
+carry paths and why the stack uses one eccentric cam.

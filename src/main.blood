@@ -27,8 +27,9 @@ pub fn main() -> u8 fails { std.sys.IoError, std.Malformed } {
             std.sys.write_text("$dir/simulation.csv", rows)?
             plan(route(n)).write(dir)?
         }
-        let cases = 1u64 << (2 * n.width)
-        std.sys.Stdio.write_out("${f.name}: ${n.gates.len()} gates, $cases cases passed\n")?
+        let cases = 1u64 << n.inputs
+        let unit = if n.gates.len() == 1 { "gate" } else { "gates" }
+        std.sys.Stdio.write_out("${f.name}: ${n.gates.len()} $unit, $cases cases passed\n")?
         0
     }
 }
