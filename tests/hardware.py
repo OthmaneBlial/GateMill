@@ -1,8 +1,8 @@
 """Conservative square envelopes around the BOM's round fasteners and axle."""
 
-from itertools import combinations
+from itertools import combinations, product
 import numpy as np
-from geometry import bounds, envelope, overlaps, rows
+from geometry import bounds, envelope, overlaps, rotation, rows
 
 
 def stack(x, y, *sections):
@@ -43,6 +43,30 @@ def fixtures(m, path):
     rim = m.meshes['cam'].vertices[:, :2]
     assert np.isclose(np.linalg.norm(rim, axis=1).min(), 4.2)
     return hardware
+
+
+def stacking(m, hardware):
+    """Lower each assembled deck onto the bare rods with all levers at zero."""
+    up = [0, 0, np.inf]
+    installed = [v for k, v in m.fixed.items() if k.startswith('F')]
+    installed.append(hardware['shaft'])
+    installed.extend(hardware[f'rod{i}'][:1] for i in range(4))
+    for d in range(len(m.inputs)+1):
+        deck = [m.fixed[f'D{d}'], m.fixed[f'G{d}']]
+        for i in range(4):
+            deck.extend([m.fixed[f'K{d}.{i}'], hardware[f'screwK{d}.{i}']])
+        if d in m.inputs:
+            lever = f'L{d}'
+            corners = np.array(list(product(*bounds(m.shapes['lever']).T)))
+            arm = corners @ rotation(*m.angles[lever]).T + m.origins[lever]
+            deck.extend([hardware[f'pin{d}'], np.array([[arm.min(0), arm.max(0)]])])
+        for key in m.rails[d]:
+            bar = m.fixed[key]
+            assert not overlaps(envelope(bar, 0, up), np.concatenate(deck)), key
+            deck.append(bar)
+        fitted = np.concatenate(deck)
+        assert not overlaps(envelope(fitted, 0, up), np.concatenate(installed)), d
+        installed.append(fitted)
 
 
 def sightlines(m):

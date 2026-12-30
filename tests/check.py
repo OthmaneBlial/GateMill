@@ -7,7 +7,7 @@ from pathlib import Path
 from math import cos, sin, radians
 
 import numpy as np
-from hardware import fixtures, sightlines
+from hardware import fixtures, sightlines, stacking
 from geometry import Machine, bounds, envelope, overlaps, rotation
 
 
@@ -207,6 +207,7 @@ def repeat(m, contacts, switches, travel, rng):
 def check(path, reports):
     m = Machine(path)
     hardware = fixtures(m, path)
+    stacking(m, hardware)
     sightlines(m)
     lifts = drive(m, hardware)
     contacts, clearance = mesh_links(m)

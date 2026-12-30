@@ -105,5 +105,7 @@ fork backlash.
 the shaft, tie rods, screws, washers and nuts. These describe the specified
 nominal sizes. They exclude tools, glue and printer errors. A clear
 4.8 mm strip through each window lets an observer look straight at the
-full path of the marker. In the first three fixtures these checks cover
-the same parts used for the complete stack.
+full path of the marker. The assembly check sweeps the bars down into
+their guides, then lowers each complete deck onto four bare rods at
+the zero setting. It includes the fitted lever, keepers, screws, axle
+and lower decks. The cam and handle are checked separately at the base.
