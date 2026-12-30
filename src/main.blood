@@ -3,8 +3,8 @@ namespace gatemill
 pub fn main() -> u8 fails { std.sys.IoError, std.Malformed } {
     provide { std.sys.Host } {
         let args = std.os.args()
-        if args.len() != 1 {
-            std.sys.Stdio.eprintln("usage: gatemill SOURCE.gm")
+        if args.len() < 1 || args.len() > 2 {
+            std.sys.Stdio.eprintln("usage: gatemill SOURCE.gm [NEW_DIRECTORY]")
             return 2
         }
         let source = std.sys.Fs.read_text(args[0])?
@@ -14,7 +14,20 @@ pub fn main() -> u8 fails { std.sys.IoError, std.Malformed } {
                 return 1
             }
         }
-        std.sys.Stdio.write_out("${f.name}: ${f.left}, ${f.right} (u${f.width}) -> u${f.outputs()}\n")?
+        let n = lower(f)
+        let rows = n.simulate(f)
+        if args.len() == 2 {
+            let dir = args[1]
+            if std.sys.Fs.exists(dir)? && !std.sys.Fs.list(dir)?.is_empty() {
+                std.sys.Stdio.eprintln("destination must be empty: $dir")
+                return 1
+            }
+            std.sys.Fs.make_dir_all(dir)?
+            std.sys.write_text("$dir/netlist.txt", n.describe(f))?
+            std.sys.write_text("$dir/simulation.csv", rows)?
+        }
+        let cases = 1u64 << (2 * n.width)
+        std.sys.Stdio.write_out("${f.name}: ${n.gates.len()} gates, $cases cases passed\n")?
         0
     }
 }

@@ -1,0 +1,97 @@
+namespace gatemill
+
+@derive(Copy, Eq, Show)
+enum Kind { And, Or, Xor }
+
+@derive(Copy)
+struct Gate { kind: Kind, x: u64, y: u64 }
+
+@derive(Copy)
+struct Bit { sum: u64, carry: Option<u64> = .None }
+
+// Wire numbers start with A[0..width), B[0..width), then one per gate.
+struct Net { width: u64, gates: Vec<Gate> = [], bits: Vec<Bit> = [] }
+
+priv fn Net.add(mut n: Net, kind: Kind, x: u64, y: u64) -> u64 {
+    let wire = 2 * n.width + n.gates.len()
+    n.gates.push(Gate { kind, x, y })
+    wire
+}
+
+fn lower(f: Function) -> Net {
+    let n = Net { width: f.width }
+    let carry: Option<u64> = .None
+    for i in 0..f.width {
+        let j = i + f.width
+        let kind: Kind = match f.op {
+            .And => .And, .Or => .Or, .Xor | .Add => .Xor,
+        }
+        let p = n.add(kind, i, j)
+        let sum = p
+        if f.op == .Add {
+            let g = n.add(.And, i, j)
+            if carry is .Some(c) {
+                sum = n.add(.Xor, p, c)
+                let pass = n.add(.And, p, c)
+                carry = .Some(n.add(.Or, g, pass))
+            } else {
+                carry = .Some(g)
+            }
+        }
+        n.bits.push(Bit { sum, carry })
+    }
+    n
+}
+
+fn Gate.eval(g: Gate, wires: [u64]) -> u64 {
+    let x = wires[g.x]
+    let y = wires[g.y]
+    match g.kind { .And => x & y, .Or => x | y, .Xor => x ^ y }
+}
+
+fn Net.eval(n: Net, a: u64, b: u64) -> u64 {
+    let wires: Vec<u64> = []
+    for operand in [a, b] {
+        for i in 0..n.width { wires.push((operand >> i) & 1) }
+    }
+    for g in n.gates { wires.push(g.eval(wires)) }
+    let result = 0u64
+    for i in 0..n.width { result |= wires[n.bits[i].sum] << i }
+    if n.bits[n.width - 1].carry is .Some(c) { result |= wires[c] << n.width }
+    result
+}
+
+fn Net.describe(n: Net, f: Function) -> str {
+    let s = ""
+    for i in 0..n.width {
+        s.push("w$i = ${f.left}[$i]\nw${i + n.width} = ${f.right}[$i]\n")
+    }
+    for i in 0..n.gates.len() {
+        let g = n.gates[i]
+        s.push("w${2 * n.width + i} = ${g.kind}(w${g.x}, w${g.y})\n")
+    }
+    for i in 0..n.width {
+        s.push("out[$i] = w${n.bits[i].sum}\n")
+        if n.bits[i].carry is .Some(c) { s.push("carry[$i] = w$c\n") }
+    }
+    if n.bits[n.width - 1].carry is .Some(c) { s.push("out[${n.width}] = w$c\n") }
+    s
+}
+
+fn reference(op: Op, a: u64, b: u64) -> u64 {
+    match op { .Add => a + b, .And => a & b, .Or => a | b, .Xor => a ^ b }
+}
+
+fn Net.simulate(n: Net, f: Function) -> str {
+    let limit = 1u64 << n.width
+    let s = "a,b,network,reference\n"
+    for a in 0..limit {
+        for b in 0..limit {
+            let got = n.eval(a, b)
+            let want = reference(f.op, a, b)
+            assert got == want
+            s.push("$a,$b,$got,$want\n")
+        }
+    }
+    s
+}

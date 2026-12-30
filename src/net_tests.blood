@@ -1,0 +1,30 @@
+namespace gatemill
+
+test "four-bit ripple network is topological and matches 256 integer sums" {
+    let n = lower(parse("fn add(a:u4,b:u4)->u5{a+b}")?)
+    assert n.gates.len() == 17
+    for i in 0..n.gates.len() {
+        let g = n.gates[i]
+        assert g.x < 8 + i && g.y < 8 + i
+    }
+    for a in 0..16u64 {
+        for b in 0..16u64 { assert n.eval(a, b) == a + b }
+    }
+    assert n.eval(0, 0) == 0
+    assert n.eval(7, 5) == 12
+    assert n.eval(15, 1) == 16
+    assert n.eval(15, 15) == 30
+}
+
+test "all operators and widths agree with unsigned arithmetic" {
+    for w in 1..=4u64 {
+        for op in [Op.Add, Op.And, Op.Or, Op.Xor] {
+            let f = Function { name: "f", left: "x", right: "y", width: w, op }
+            let n = lower(f)
+            let limit = 1u64 << w
+            for a in 0..limit {
+                for b in 0..limit { assert n.eval(a, b) == reference(op, a, b) }
+            }
+        }
+    }
+}
