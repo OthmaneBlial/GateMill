@@ -109,3 +109,12 @@ full path of the marker. The assembly check sweeps the bars down into
 their guides, then lowers each complete deck onto four bare rods at
 the zero setting. It includes the fitted lever, keepers, screws, axle
 and lower decks. The cam and handle are checked separately at the base.
+
+The lateral check moves the contact patch by up to 2.2 mm on either
+axis. This budget allows 1 mm of selector drift and 0.3 mm each for
+driver end play, receiver side play, transverse carriage play and
+misregistration between adjacent decks. With those offsets, an active
+tooth retains at least 42.4 mm² of contact and a missed tooth has at
+least 0.3 mm of clearance. This calculation covers translations at the
+teeth. Tilt, dimensional errors and frame distortion can consume that
+margin. Align the columns before tightening the rods.

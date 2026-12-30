@@ -138,7 +138,8 @@ the slot empty. For example, R2.1 is `bar-9` and R2.2 displays S0.
 
 Check each new layer for free return. At SET the cam should clear R0.0 by
 1 and aligned teeth should clear the next bar by 0.8. Square up all four
-columns. Fit the top M5 washers and nuts and tighten diagonally in small
+columns. Aim for at most 0.3 offset between adjacent frames in either
+direction. Fit the top M5 washers and nuts and tighten diagonally in small
 steps. Recheck the slides after clamping. Secure the foot cups under the
 corners. Support the tall stack on a level, stable work surface and leave
 room for your hand around the crank.

@@ -48,6 +48,8 @@ def drive(m, hardware):
 
 def mesh_links(m):
     """Read teeth from contact patches. Never use a mask number to infer motion."""
+    # Allow selector drift, driver end play, receiver side play, guide play and deck registration.
+    offset = 1.0 + 4*.3
     contacts = {}
     evidence = set()
     closest = float('inf')
@@ -68,6 +70,12 @@ def mesh_links(m):
                         widths = xy[1]-xy[0]
                         if min(widths) > 0:
                             assert np.isclose(widths.prod(), 56)
+                            # The worst overlap on each axis occurs at one of the two extremes.
+                            worst = np.minimum.reduce([
+                                np.minimum(tip[1, :2]+dx, land[1, :2]) -
+                                np.maximum(tip[0, :2]+dx, land[0, :2]) for dx in (-offset, offset)
+                            ])
+                            assert min(worst) > 0 and worst.prod() >= 42.4-1e-5, (low, high, worst)
                             hits.append((*xy.mean(0), tip[1, 2], land[0, 2]))
                         else:
                             closest = min(closest, -min(widths))
@@ -81,7 +89,7 @@ def mesh_links(m):
     expected = {(r['from'], r['to'], r['selector'], int(r['state']), float(r['x_mm']),
                  float(r['y_mm']), float(r['tip_z_mm']), float(r['land_z_mm'])) for r in m.links}
     assert evidence == expected and len(evidence) == len(m.links), evidence ^ expected
-    assert closest >= 2.49, closest
+    assert closest-offset >= .3-1e-5, closest
     return contacts, closest
 
 
