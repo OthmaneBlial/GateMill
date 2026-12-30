@@ -206,6 +206,7 @@ def check(path, reports):
     pairs = swept_pairs(m)
     lever_sweep(m)
     states, readings = [], []
+    flags = sorted(m.markers, key=m.markers.get)
     rng = np.random.default_rng(42)
     has_z = 'z' in m.cases[0]
     assert len({tuple(case.values()) for case in m.cases}) == len(m.cases) == 2**len(m.inputs)
@@ -221,13 +222,13 @@ def check(path, reports):
         states.append((switches, peak))
         inputs = [a, b, int(case['z'])] if has_z else [a, b]
         minimum = repeat(m, contacts, switches, lifts, rng)
-        readings.append([*inputs, result, *[read.get(k, 0) for k in m.markers], 20, minimum])
+        readings.append([*inputs, result, *[read.get(k, 0) for k in flags], 20, minimum])
     checks = sweep(m, pairs, states)
     reports.mkdir(parents=True, exist_ok=True)
     with (reports/f'{path.name}.csv').open('w', newline='') as f:
         writer = csv.writer(f, lineterminator='\n')
         args = ['a', 'b', 'z'] if has_z else ['a', 'b']
-        writer.writerow([*args, 'mechanical', *[f'S{b}_mm' for b in m.markers.values()],
+        writer.writerow([*args, 'mechanical', *[f'S{m.markers[k]}_mm' for k in flags],
                          'mock_cycles', 'min_high_mm'])
         writer.writerows(readings)
     print(f'{path}: {len(m.meshes)} solids, {len(m.parts)} parts, {len(m.links)} links, '

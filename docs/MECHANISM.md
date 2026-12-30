@@ -47,3 +47,18 @@ The first lever routes the crank pulse to one of two bars. The second lever
 shifts both. In position 00 no flag rises. In 01 or 10 the selected bar lifts
 S0. In 11 its other tooth lifts S1 instead. Read the windows on the fixed
 top deck. Both high positions are 18.4 mm above their rest stops.
+
+## Four-bit placement
+
+Each pair of decks implements a bit slice. For each combination of carry-in
+and A, the router evaluates the generated gates twice, once for each B.
+Identical pairs of answers share a transverse bar. This gives two bars on
+B0 and three on B1, B2 and B3. An active B tooth raises the next carry
+rail, the local flag, or both. The final deck needs only S3 and S4.
+
+The [contact list](../machines/add4/links.csv) gives every driving bar,
+receiver, lever setting and point in millimetres. In the [assembly table](../machines/add4/assembly.csv),
+D is the stationary deck, G the guided carriage, L the lever, K a keeper and
+R a moving bar. The first number is the level, counting from zero. The
+number after a dot on R is its slot. All placements refer to SET with
+every input at zero. Rotate a print first about X, then Z, then translate.

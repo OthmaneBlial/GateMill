@@ -48,3 +48,31 @@ test "one bit has independent sum and carry indicators" {
     assert stack[2].rails[0].label == "S1" && stack[2].rails[1].label == "S0"
     assert stack[1].rails[1].teeth == tooth(1,1,1) | tooth(1,2,0)
 }
+
+test "the eight selectors route a positive pulse to all five flags" {
+    let n = lower(parse("fn add(a:u4,b:u4)->u5{a+b}")?)
+    let stack = route(n)
+    assert stack.len() == 9
+    for a in 0..16u64 {
+        for b in 0..16u64 {
+            let lifted = 1u64
+            let result = 0u64
+            for d in 0..8u64 {
+                let v = if d % 2 == 0 { a } else { b }
+                let s = (v >> (d/2)) & 1
+                let up = 0u64
+                for r in stack[d].rails {
+                    if !lifted.bit(r.slot) { continue }
+                    for j in 0..3u64 {
+                        if (r.teeth & tooth(d,j,s)) != 0 { up |= 1u64 << j }
+                    }
+                }
+                lifted = up
+                if d % 2 == 1 && up.bit(2) { result |= 1u64 << (d/2) }
+                if d < 7 && d % 2 == 1 { assert up.bit(0) != up.bit(1) }
+            }
+            if lifted.bit(1) { result |= 16 }
+            assert result == a + b
+        }
+    }
+}

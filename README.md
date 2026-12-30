@@ -1,10 +1,10 @@
 # Compile code into a 3D-printable machine
 
-GateMill targets a hand-cranked adder. Check the [input](examples/add4.gm)
+Generate the [hand-cranked four-bit adder](machines/add4)
 with [Blood 0.0.27](https://github.com/anomalyco/blood/releases/tag/v0.0.27).
 
 ```sh
-blood run -- examples/add4.gm
+blood run -- examples/add4.gm build/add4
 ```
 
 ```text
@@ -17,8 +17,8 @@ A file declares one combinational function. Both inputs have the same unsigned
 width, `u1` through `u4`. Use both names once, in either order. Addition
 returns one extra bit for carry. Bitwise `&`, `|` and `^` preserve the width.
 
-Pass a new directory as the second argument to write `netlist.txt` and
-`simulation.csv`. The four-bit example produces 17 gates. Its 256 simulated
+The compiler writes STL files, part counts, hardware, placements, contacts,
+the netlist and a simulation table to a new directory. The four-bit example produces 17 gates. Its 256 simulated
 results agree with integer addition. Run `blood test` to repeat the checks.
 
 ## First mechanism
@@ -37,3 +37,10 @@ without sending anything to a printer. Hardware remains untested.
 [Chain two gates](examples/chain.gm) with three one-bit inputs and
 `(a & b) ^ z`. The [mechanism notes](docs/MECHANISM.md) describe the two
 carry paths and why the stack uses one eccentric cam.
+
+## Four-bit results
+
+All [256 gate simulations](machines/add4/simulation.csv) and [256 rigid
+mechanism settings](validation/motion/add4.csv) passed. The [printer
+mock](validation/printing/add4.csv) replayed paths for 18 distinct STL
+files covering 94 printed pieces. No parts have been physically tested.
