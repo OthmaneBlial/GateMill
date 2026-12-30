@@ -1,6 +1,18 @@
 # Compile code into a 3D-printable machine
 
-GateMill is a Blood compiler for a hand-cranked binary adder, under construction.
+GateMill targets a hand-cranked adder. Check the [input](examples/add4.gm)
+with [Blood 0.0.27](https://github.com/anomalyco/blood/releases/tag/v0.0.27).
 
-With [Blood 0.0.27](https://github.com/anomalyco/blood/releases/tag/v0.0.27),
-run the starter with `blood run`.
+```sh
+blood run -- examples/add4.gm
+```
+
+```text
+fn add(a: u4, b: u4) -> u5 {
+    a + b
+}
+```
+
+A file declares one combinational function. Both inputs have the same unsigned
+width, `u1` through `u4`. Use both names once, in either order. Addition
+returns one extra bit for carry. Bitwise `&`, `|` and `^` preserve the width.

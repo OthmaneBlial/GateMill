@@ -1,0 +1,24 @@
+namespace gatemill
+
+test "parse a widening four-bit addition" {
+    let f = parse("fn sum(A: u4, B: u4) -> u5 {\n B + A\n}")?
+    assert f.width == 4 && f.op == .Add && f.outputs() == 5
+    assert f.name == "sum" && f.left == "A" && f.right == "B"
+}
+
+test "bitwise gates preserve width" {
+    for s in ["&", "|", "^"] {
+        let f = parse("fn gate(x0:u1,y:u1)->u1{x0${s}y}")?
+        assert f.outputs() == 1
+    }
+}
+
+test "reject truncation, undeclared inputs, bad syntax and invalid widths" {
+    for s in ["fn f(a:u4,b:u4)->u4{a+b}", "fn f(a:u4,b:u3)->u5{a+b}",
+              "fn f(a:u1,b:u1)->u2{c+b}", "fn f(a:u1,b:u1)->u2{a+a}",
+              "fn f(a:u1,a:u1)->u2{a+a}", "fn f(a:u0,b:u0)->u1{a+b}",
+              "fn f(a:u1,b:u1)->u1{a^b}x", "fn f(a:u1,b:u1)->u2{a",
+              "fn f(a:u4,b:u4)->u5{a×b}", "fn f(é", ""] {
+        assert (try parse(s)).is_err()
+    }
+}

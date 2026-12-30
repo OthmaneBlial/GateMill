@@ -1,0 +1,94 @@
+namespace gatemill
+
+@derive(Copy, Eq, Show)
+enum Op { Add, And, Or, Xor }
+
+struct Function {
+    name: str
+    left: str
+    right: str
+    width: u64
+    op: Op
+}
+
+fn Function.outputs(f: Function) -> u64 {
+    if f.op == .Add { f.width + 1 } else { f.width }
+}
+
+@derive(Show)
+struct Invalid { at: u64, message: str }
+
+struct Parser { text: str, pos: u64 = 0 }
+
+priv fn Parser.space(mut p: Parser) {
+    while p.pos < p.text.len() {
+        let c = p.text.byte(p.pos)
+        if c != 32 && c != 9 && c != 10 && c != 13 { break }
+        p.pos += 1
+    }
+}
+
+priv fn Parser.expect(mut p: Parser, token: str) fails { Invalid } {
+    p.space()
+    if !p.text[p.pos..].starts_with(token) {
+        fail Invalid { at: p.pos, message: "expected '$token'" }
+    }
+    p.pos += token.len()
+}
+
+priv fn Parser.word(mut p: Parser) -> str fails { Invalid } {
+    p.space()
+    let start = p.pos
+    while p.pos < p.text.len() {
+        let c = p.text.byte(p.pos)
+        if !(c == 95 || (c >= 65 && c <= 90) || (c >= 97 && c <= 122)
+             || (p.pos > start && c >= 48 && c <= 57)) { break }
+        p.pos += 1
+    }
+    if start == p.pos { fail Invalid { at: start, message: "expected identifier" } }
+    p.text[start..p.pos].clone()
+}
+
+fn parse(source: str) -> Function fails { Invalid } {
+    let p = Parser { text: source.clone() }
+    if p.word()? != "fn" { fail Invalid { at: 0, message: "expected fn" } }
+    let name = p.word()?
+    p.expect("(")?
+    let left = p.word()?
+    p.expect(":")?
+    let ty = p.word()?
+    let width: u64 = match ty {
+        "u1" => 1, "u2" => 2, "u3" => 3, "u4" => 4,
+        _ => fail Invalid { at: p.pos, message: "expected u1 through u4" },
+    }
+    p.expect(",")?
+    let right = p.word()?
+    if left == right { fail Invalid { at: p.pos, message: "duplicate input" } }
+    p.expect(":")?
+    if p.word()? != ty { fail Invalid { at: p.pos, message: "input widths must agree" } }
+    p.expect(")")?
+    p.expect("->")?
+    let result = p.word()?
+    p.expect("{")?
+    let x = p.word()?
+    p.space()
+    let op: Op = if p.pos < source.len() {
+        match source.byte(p.pos) {
+            43 => .Add, 38 => .And, 124 => .Or, 94 => .Xor,
+            _ => fail Invalid { at: p.pos, message: "expected +, &, | or ^" },
+        }
+    } else { fail Invalid { at: p.pos, message: "missing operator" } }
+    p.pos += 1
+    let y = p.word()?
+    if !((x == left && y == right) || (x == right && y == left)) {
+        fail Invalid { at: p.pos, message: "use each input exactly once" }
+    }
+    p.expect("}")?
+    p.space()
+    if p.pos != source.len() { fail Invalid { at: p.pos, message: "unexpected trailing text" } }
+    let f = Function { name, left, right, width, op }
+    if result != "u${f.outputs()}" {
+        fail Invalid { at: p.pos, message: "expected result type u${f.outputs()}" }
+    }
+    f
+}

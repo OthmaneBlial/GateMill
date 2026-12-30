@@ -1,0 +1,20 @@
+namespace gatemill
+
+pub fn main() -> u8 fails { std.sys.IoError, std.Malformed } {
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        if args.len() != 1 {
+            std.sys.Stdio.eprintln("usage: gatemill SOURCE.gm")
+            return 2
+        }
+        let source = std.sys.Fs.read_text(args[0])?
+        let f = try { parse(source)? } catch {
+            Invalid { at, message } => {
+                std.sys.Stdio.eprintln("${args[0]}: byte $at: $message")
+                return 1
+            }
+        }
+        std.sys.Stdio.write_out("${f.name}: ${f.left}, ${f.right} (u${f.width}) -> u${f.outputs()}\n")?
+        0
+    }
+}
