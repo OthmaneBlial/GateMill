@@ -34,7 +34,7 @@ def read_mesh(path, count):
     return mesh
 
 
-def boxes(mesh):
+def boxes(mesh, guide=False):
     """Pair horizontal faces of each grid column, then coalesce adjacent boxes."""
     columns = defaultdict(list)
     for t, n in zip(mesh.triangles.round(4), mesh.face_normals):
@@ -50,6 +50,11 @@ def boxes(mesh):
         for i in range(0, len(hits), 4):
             (lo, a), p, (hi, b), q = hits[i:i+4]
             assert p == (lo, -1) and q == (hi, 1) and a == -1 and b == 1
+            # Keep the 4 mm guide floor continuous. Seams under a shoe can
+            # produce spurious deep contacts between almost parallel boxes.
+            if guide and lo < 4 < hi:
+                spans.append((*xy, lo, 4))
+                lo = 4
             spans.append((*xy, lo, hi))
     for _ in range(2):
         for k in (0, 2, 4):
@@ -68,6 +73,10 @@ def boxes(mesh):
     result = np.array(spans).reshape(-1, 3, 2).transpose(0, 2, 1)
     assert math.isclose(np.prod(result[:, 1]-result[:, 0], axis=1).sum(), mesh.volume,
                         rel_tol=2e-6)
+    if guide:
+        for x in (-55, 55):
+            floor = np.array([[x-5, -26, 0], [x+5, 26, 4]])
+            assert any(np.all(lo <= floor[0]) and np.all(hi >= floor[1]) for lo, hi in result)
     return result
 
 
@@ -100,7 +109,8 @@ class Machine:
         assert set(qty) == {s.name for s in (path/'stl').glob('*.stl')}
         self.meshes = {r['stl'][:-4]: read_mesh(path/'stl'/r['stl'], int(r['triangles']))
                        for r in bom}
-        self.shapes = {k: boxes(m) for k, m in self.meshes.items() if k != 'cam'}
+        guides = {r['part'] for k, r in self.parts.items() if k.startswith('G')}
+        self.shapes = {k: boxes(m, k in guides) for k, m in self.meshes.items() if k != 'cam'}
         self.rails = defaultdict(list)
         self.fixed = {}
         self.slides = {}

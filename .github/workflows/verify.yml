@@ -39,4 +39,5 @@ jobs:
       - name: Exercise the crank on the three short stacks
         run: |
           python -m pip install --only-binary=:all: mujoco==3.4.0
+          python tests/guide_contact.py
           python tests/dynamics.py machines/and machines/chain machines/add1

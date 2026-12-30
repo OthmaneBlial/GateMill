@@ -73,6 +73,7 @@ dimensional accuracy or strength. Reslice with a calibrated printer profile.
 
 ```sh
 python -m pip install mujoco==3.4.0
+python tests/guide_contact.py
 python tests/dynamics.py machines/and machines/chain machines/add1
 python tests/dynamics.py --focused machines/add4
 ```
@@ -94,14 +95,34 @@ of reset error and penetration, and less than 0.15 radian of lag.
 
 | Fixture | Settings | Model cycles | Smallest high |
 |---|---:|---:|---:|
-| [AND](dynamics/and.csv) | 4 | 12 | 20.545 mm |
+| [AND](dynamics/and.csv) | 4 | 12 | 20.555 mm |
 | [AND → XOR](dynamics/chain.csv) | 8 | 24 | 17.657 mm |
-| [Half adder](dynamics/add1.csv) | 4 | 12 | 20.198 mm |
+| [Half adder](dynamics/add1.csv) | 4 | 12 | 20.196 mm |
 
 These numbers are solver outputs. The model omits play in the clamped
 frame and axle, changes to selector positions under load, infill, elastic
 deformation, wear and surface texture. The torque column cannot predict
 how the crank will feel in a printed assembly.
+
+### A contact regression
+
+On turn four of a longer 14 + 15 run at μ = 0.20, a contact between
+the idle R4.0 bar and G4 appeared to penetrate by **8.766 mm**. The
+run failed its 0.25 mm limit. Replaying the two bodies at the recorded
+pose showed that the bar's lowest corner was only 0.000000184 mm below
+the top of the guide floor. The reported depth was geometrically
+impossible. The [small reproducer](../tests/guide_contact.py) compares
+the contact distances with this bound.
+
+The original conversion of the STL to contact boxes divided the solid
+floor into narrow pads under each slot. The checker now splits the guide
+at the top of its 4 mm base before merging columns. This produces a
+continuous bearing surface across the slots. The same pose now agrees
+with the corner bound. Grid occupancy matched for all four guide types.
+The print files and penetration limit are unchanged. The corrected
+model passed ten consecutive 14 + 15 turns at μ = 0.20. The archived
+[266-turn sweep](dynamics/add4.csv) was run with the original contact
+boxes and the selectors fixed.
 
 ### Friction sensitivity
 
@@ -114,7 +135,7 @@ In the static guide model, 14 + 15 requires the highest thrust at both
 0.20 and 0.30 friction, rising from 5.74 to 9.63 N. This is why the
 focused run includes 14 + 15 alongside 0 + 0, 7 + 5, 15 + 1 and 15 + 15.
 At 0.35 friction, [all 15 simulated turns](dynamics/add4-friction-035.csv)
-returned the expected sums. The smallest high was 13.409 mm, compared
+returned the expected sums. The smallest high was 13.419 mm, compared
 with a 10 mm read threshold. This tests five settings under one more
 assumption about the surfaces. The actual coefficient is unknown.
 
@@ -138,10 +159,10 @@ positions.
 
 | Model | Turns | Smallest high on the AND bars | Smallest high on S0 |
 |---|---:|---:|---:|
-| [Fixed selectors, μ = 0.20](dynamics/chain.csv) | 24 | 19.693 mm | 17.657 mm |
-| [Moving selectors, μ = 0.35](dynamics/chain-moving.csv) | 24 | 19.829 mm | 17.812 mm |
+| [Fixed selectors, μ = 0.20](dynamics/chain.csv) | 24 | 19.697 mm | 17.657 mm |
+| [Moving selectors, μ = 0.35](dynamics/chain-moving.csv) | 24 | 19.833 mm | 17.817 mm |
 
-The largest simulated carriage movement in the second run was 0.1269 mm.
+The largest simulated carriage movement in the second run was 0.1262 mm.
 
 ### Four-bit lever retention
 
@@ -157,14 +178,14 @@ turn, across all eight selectors.
 
 | A + B | Flags S4…S0 | Smallest high | Peak selector drift |
 |---|---|---:|---:|
-| 0 + 0 | `00000` | None | 0.0262 mm |
-| 7 + 5 | `01100` | 14.479 mm | 0.3998 mm |
-| 15 + 1 | `10000` | 14.196 mm | 0.4286 mm |
-| 15 + 15 | `11110` | 13.671 mm | 0.4389 mm |
-| 14 + 15 | `11101` | 13.406 mm | 0.5285 mm |
+| 0 + 0 | `00000` | None | 0.0311 mm |
+| 7 + 5 | `01100` | 14.477 mm | 0.4017 mm |
+| 15 + 1 | `10000` | 14.208 mm | 0.4508 mm |
+| 15 + 15 | `11110` | 13.670 mm | 0.4553 mm |
+| 14 + 15 | `11101` | 13.388 mm | 0.5181 mm |
 
 A **negative control** with zero pivot drag on 14 + 15 still read 29
-on the first turn but failed the 1 mm limit. A selector moved 4.21 mm.
+on the first turn but failed the 1 mm limit. A selector moved 4.18 mm.
 To reproduce that failure, run the following from the root with the QA
 environment active. The expected outcome is a selector drift assertion.
 
