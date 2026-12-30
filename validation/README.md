@@ -93,3 +93,18 @@ These numbers are solver outputs. The model omits play in the clamped
 frame and axle, changes to selector positions under load, infill, elastic
 deformation, wear and surface texture. The torque column cannot predict
 how the crank will feel in a printed assembly.
+
+### Friction sensitivity
+
+```sh
+python tests/load.py machines/add4
+python tests/dynamics.py --focused --friction .35 --reports build/high-friction machines/add4
+```
+
+In the static guide model, 14 + 15 requires the highest thrust at both
+0.20 and 0.30 friction, rising from 5.74 to 9.63 N. This is why the
+focused run includes 14 + 15 alongside 0 + 0, 7 + 5, 15 + 1 and 15 + 15.
+At 0.35 friction, [all 15 simulated turns](dynamics/add4-friction-035.csv)
+returned the expected sums. The smallest high was 13.409 mm, compared
+with a 10 mm read threshold. This tests five settings under one more
+assumption about the surfaces. The actual coefficient is unknown.
