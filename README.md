@@ -1,14 +1,31 @@
 # Compile code into a 3D-printable machine
 
-Generate the [hand-cranked four-bit adder](machines/add4)
-with [Blood 0.0.27](https://github.com/anomalyco/blood/releases/tag/v0.0.27).
+With [Blood 0.0.27](https://github.com/anomalyco/blood/releases/tag/v0.0.27),
+run this from the repository root. Choose a new or empty output directory.
 
 ```sh
 blood run -- examples/add4.gm build/add4
 ```
 
-[A4 workshop guide](docs/GateMill.pdf) · [Illustrated steps](docs/ASSEMBLY.md) · [STL files](machines/add4/stl) ·
-[Physical test plan](validation/PHYSICAL.md)
+**256 of 256 sums passed** in both the [gate network](machines/add4/simulation.csv)
+and the [motion check on the STL surfaces](validation/motion/add4.csv).
+The [printer mock](validation/printing/add4.csv) replayed slicer paths
+for 20 distinct models covering 94 printed parts. **No machine has been
+printed or tested on a bench.**
+
+[Download the A4 guide](docs/GateMill.pdf) · [STL files](machines/add4/stl) ·
+[Parts and quantities](machines/add4/bom.csv) · [Hardware](machines/add4/hardware.csv)
+
+![CAD rendering of the one-bit adder in an exploded view next to the four-bit crank adder at 7 plus 5](docs/images/compare.jpg)
+
+The one-bit adder is shown open at left. The four-bit machine at right
+uses eight levers, a hand crank and five rising flags. Both are CAD views
+of the generated parts.
+
+## From a function to a crank
+
+[The source](examples/add4.gm) declares two unsigned four-bit inputs and
+a five-bit result. The extra bit holds the final carry.
 
 ```text
 fn add(a: u4, b: u4) -> u5 {
@@ -16,35 +33,58 @@ fn add(a: u4, b: u4) -> u5 {
 }
 ```
 
-A file declares one combinational function. Both inputs have the same unsigned
-width, `u1` through `u4`. Use both names once, in either order. Addition
-returns one extra bit for carry. Bitwise `&`, `|` and `^` preserve the width.
+GateMill lowers the function to [17 XOR, AND and OR gates](machines/add4/netlist.txt).
+The router groups inputs that produce the same response and cuts that
+logic into the teeth of 23 bars on nine decks. The crank lifts one bar.
+Each lever sets which teeth line up with the bars above. A pair of
+separate paths transmits either a zero or a one to the next bit.
 
-The compiler writes STL files, a [printable assembly sheet](machines/add4/plan.svg),
-part counts, hardware, placements, contacts,
-the netlist and a simulation table to a new directory. The four-bit example produces 17 gates. Its 256 simulated
-results agree with integer addition. Run `blood test` to repeat the checks.
+The [Blood compiler](src) generates the meshes, [bar map](machines/add4/plan.svg),
+[part positions](machines/add4/assembly.csv) and [44 contacts](machines/add4/links.csv).
+It needs no external CAD tool. The [mechanism notes](docs/MECHANISM.md)
+explain the drive, stroke and clearances.
 
-## First mechanism
+## Set, turn, read
+
+With the grip down, push a lever in for 0 or pull it out for 1. Set A
+on the left and B at the front. Weights run 1, 2, 4, 8 from bottom to top.
+Turn the crank half a turn and read the stripes above their ticks.
+Complete the turn to reset before changing the inputs.
+
+| Inputs | A3…A0 | B3…B0 | Simulated S4…S0 | Sum |
+|---|---|---|---|---:|
+| 0 + 0 | `0000` | `0000` | `00000` | 0 |
+| 7 + 5 | `0111` | `0101` | `01100` | 12 |
+| 15 + 1 | `1111` | `0001` | `10000` | 16 |
+| 15 + 15 | `1111` | `1111` | `11110` | 30 |
+
+## Build in stages
+
+Follow the [illustrated assembly steps](docs/ASSEMBLY.md). Start with
+the short stack to check free return and lever drag. Each build directory
+contains a complete set of parts, maps and simulation results.
+
+| Program | Machine | Settings | Printed pieces needed |
+|---|---|---:|---:|
+| [and.gm](examples/and.gm) | [AND gate](machines/and) | 4 | 33 |
+| [chain.gm](examples/chain.gm) | [AND driving XOR](machines/chain) | 8 | 42 |
+| [add1.gm](examples/add1.gm) | [One bit with carry](machines/add1) | 4 | 34 |
+| [add4.gm](examples/add4.gm) | [Four bits with carry](machines/add4) | 256 | 94 |
+
+A source file defines one function. Use two distinct inputs of equal
+width from `u1` through `u4`, each used once. Addition widens the result
+by one bit. Bitwise `&`, `|` and `^` preserve the width. A third `u1` input
+is allowed for chains such as `(a & b) ^ z`.
+
+## Repeat the checks
 
 ```sh
-blood run -- examples/and.gm build/and
+blood test --frozen --release
+blood run -- examples/add4.gm
 ```
 
-The [AND fixture](machines/and) uses two perpendicular sliding carriages and
-a vertical follower. The cam lifts the bottom bar. Each lever selects which
-teeth align with the next bar. Release the cam and gravity should reset the
-stack. [All four ideal positions](validation/motion/and.csv) matched AND.
-[Virtual printing](validation/printing/and.csv) replayed PrusaSlicer paths
-without sending anything to a printer. Hardware remains untested.
-
-[Chain two gates](examples/chain.gm) with three one-bit inputs and
-`(a & b) ^ z`. The [mechanism notes](docs/MECHANISM.md) describe the two
-carry paths and why the stack uses one eccentric cam.
-
-## Four-bit results
-
-All [256 gate simulations](machines/add4/simulation.csv) and [256 rigid
-mechanism settings](validation/motion/add4.csv) passed. The [printer
-mock](validation/printing/add4.csv) replayed paths for 20 distinct STL
-files covering 94 printed pieces. No parts have been physically tested.
+Omitting the destination runs the gate simulation alone. The
+[test bench](validation/README.md) covers byte-for-byte regeneration,
+mesh integrity, clearance sweeps, contact dynamics and offline printing.
+The [physical log](validation/PHYSICAL.md) lists the measurements, repeat
+trials and mechanical risks still to be checked.
