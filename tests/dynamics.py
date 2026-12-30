@@ -21,19 +21,27 @@ def box(b):
     return f'<geom type="box" pos="{pos}" size="{size}"/>'
 
 
-def selector(xml, m, d, state, guide, drag):
-    """Constrain the carriage to its track. Only fork contact couples it to the lever."""
-    center = bounds(guide).mean(0)
-    axis = '0 1 0' if d % 2 else '1 0 0'
-    xml.append(f'<body pos="{metres(center)}"><joint type="slide" axis="{axis}"/>')
-    xml.extend(box(r-center) for r in guide)
+def slider(xml, name, axis, shape):
+    # Leave Z free. Constraining it at the floor can generate artificial friction.
+    center = bounds(shape).mean(0)
+    xml.append(f'<body pos="{metres(center)}"><joint name="{name}" type="slide" axis="{axis}"/>'
+               f'<joint name="{name}z" type="slide" axis="0 0 1"/>')
+    xml.extend(box(r-center) for r in shape)
     xml.append('</body>')
+
+
+def selector(xml, m, d, state, guide, drag):
+    """Only contact couples the pin, carriage, fork and pivoting lever."""
+    axis = '0 1 0' if d % 2 else '1 0 0'
+    slider(xml, f'G{d}', axis, guide)
+    if d in m.pins:
+        slider(xml, f'P{d}', axis, m.pins[d] + state*m.axis(f'G{d}'))
     pivot = f'L{d}'
     yaw = m.angles[pivot][1]
     if state:
         yaw = 180*(d % 2)-yaw
     xml.append(f'<body pos="{metres(m.origins[pivot])}" euler="0 0 {yaw*pi/180}">')
-    xml.append(f'<joint type="hinge" axis="0 0 1" frictionloss="{drag}" '
+    xml.append(f'<joint name="{pivot}" type="hinge" axis="0 0 1" frictionloss="{drag}" '
                'solreffriction=".0015 1" solimpfriction=".99 .999 .0001"/>')
     xml.extend(box(r) for r in m.shapes['lever'])
     xml.append('</body>')
@@ -55,14 +63,14 @@ def model_for(m, case, friction, drag):
     <joint type="hinge" axis="0 1 0" name="crank" armature=".00015" damping=".002"/>
     <geom type="mesh" mesh="cam"/></body>''']
     for k, shape in m.fixed.items():
-        if k[0] not in 'GRD':
+        if k[0] not in 'GRD' and (k[0] != 'K' or drag is None):
             continue
         d = int(k[1:].split('.')[0])
         b = shape + state.get(d, 0)*m.axis(k)
         if drag is not None and k[0] == 'G' and d in state:
             selector(xml, m, d, state[d], b, drag)
             continue
-        if k[0] in 'GD':
+        if k[0] in 'GDK':
             xml.extend(box(r) for r in b)
             continue
         center = bounds(b).mean(0)
@@ -81,30 +89,39 @@ def model_for(m, case, friction, drag):
 
 
 def run(m, case, friction, reps, drag):
-    model = model_for(m, case, friction, drag)
+    return turns(m, [case]*reps, friction, drag)
+
+
+def turns(m, cases, friction, drag, select=None):
+    """Run on a single model, retaining all positions between revolutions."""
+    model = model_for(m, cases[0], friction, drag)
     data = mj.MjData(model)
     mj.mj_forward(model, data)
     ids = [model.site(k).id for k in sorted(m.markers, key=m.markers.get)]
     origin = data.site_xpos[ids, 2].copy()
     # Probe both rails between the two gates independently of the final flag.
-    taps = [model.body(f'R2.{i}').id for i in (0, 1)] if 'z' in case else []
+    taps = [model.body(f'R2.{i}').id for i in (0, 1)] if 'z' in cases[0] else []
     start = data.xpos[taps, 2].copy()
     vertical = model.jnt_qposadr[model.jnt_type == mj.mjtJoint.mjJNT_FREE]+2
-    slides = model.jnt_qposadr[model.jnt_type == mj.mjtJoint.mjJNT_SLIDE]
+    slides = [model.joint(f'G{d}').qposadr[0] for d in m.inputs] if drag is not None else []
+    pins = [model.joint(f'P{d}z').qposadr[0] for d in m.pins] if slides else []
     levels = data.qpos[vertical].copy()
     assert len(levels) == sum(map(len, m.rails.values()))
     assert len(slides) == (0 if drag is None else len(m.inputs))
     steps = round(1.2/model.opt.timestep)
     dwell = round(.18/model.opt.timestep)
     profile = [.5-.5*cos(pi*min(i/steps, 1)) for i in range(steps+dwell)]
-    for cycle in range(reps):
-        torque = error = depth = drift = 0
+    for cycle, case in enumerate(cases):
+        stop = select(m, model, data, case) if select else 0
+        torque = error = depth = drift = withdrawal = 0
         for half in range(2):
             for f in profile:
                 data.ctrl[0] = (2*cycle+half+f)*pi
                 mj.mj_step(model, data)
-                if len(slides):
-                    drift = max(drift, abs(data.qpos[slides]).max()*1000)
+                if slides:
+                    drift = max(drift, abs(data.qpos[slides]*1000-stop).max())
+                if pins:
+                    withdrawal = max(withdrawal, data.qpos[pins].max()*1000)
                 torque = max(torque, abs(data.actuator_force[0]))
                 error = max(error, abs(data.ctrl[0]-data.qpos[0]))
                 if data.ncon:
@@ -119,14 +136,15 @@ def run(m, case, friction, reps, drag):
         assert not taps or sum(transfer >= 10) == 1, (case, transfer)
         assert reset < .25 and error < .15 and depth > -.00025, (case, reset, error, depth)
         assert drift < 1, (case, 'selector drift in mm', drift)
+        assert withdrawal < 1, (case, 'pin lift in mm', withdrawal)
         sample = [cycle+1, result, *np.round(flags, 3), round(reset, 4), round(torque, 4),
                   round(np.degrees(error), 3), round(-1000*depth, 4), *np.round(transfer, 3)]
         if drag is not None:
-            sample.extend([drag, round(drift, 4)])
+            sample.extend([drag, round(drift, 4), round(withdrawal, 4)])
         yield sample
 
 
-def simulate(path, reports, friction, focused, drag):
+def simulate(path, reports, friction, focused, drag, cycles):
     m = Machine(path)
     keys = [k for k in ('a', 'b', 'z') if k in m.cases[0]]
     targets = {(0, 0), (7, 5), (15, 1), (15, 15), (14, 15)}
@@ -135,15 +153,16 @@ def simulate(path, reports, friction, focused, drag):
         writer = csv.writer(f, lineterminator='\n')
         extra = ['R2.0_mm', 'R2.1_mm'] if 'z' in keys else []
         if drag is not None:
-            extra.extend(['pivot_drag_Nm', 'max_drift_mm'])
+            extra.extend(['pivot_drag_Nm', 'max_drift_mm', 'pin_lift_mm'])
         writer.writerow([*keys, 'friction', 'cycle', 'model_output',
                          *[f'S{i}_mm' for i in range(len(m.markers))],
                          'reset_mm', 'peak_drive_Nm', 'max_lag_deg', 'max_penetration_mm', *extra])
         for case in m.cases:
             inputs = tuple(int(case[k]) for k in keys)
-            repeats = 3 if len(m.cases) <= 8 or inputs in targets else 1
-            if focused and repeats == 1:
+            selected = len(m.cases) <= 8 or inputs in targets
+            if focused and not selected:
                 continue
+            repeats = cycles or (3 if selected else 1)
             for sample in run(m, case, friction, repeats, drag):
                 writer.writerow([*inputs, friction, *sample])
                 total += 1
@@ -158,7 +177,10 @@ if __name__ == '__main__':
     parser.add_argument('--friction', type=float, default=.2)
     parser.add_argument('--pivot-drag', type=float, help='allow selectors to move with this lever friction in N m')
     parser.add_argument('--focused', action='store_true', help='run only the repeated settings')
+    parser.add_argument('--cycles', type=int, help='override the number of turns per selected setting')
     args = parser.parse_args()
+    if args.cycles is not None and args.cycles < 1:
+        parser.error('--cycles must be positive')
     args.reports.mkdir(parents=True, exist_ok=True)
     for machine in args.machines:
-        simulate(machine, args.reports, args.friction, args.focused, args.pivot_drag)
+        simulate(machine, args.reports, args.friction, args.focused, args.pivot_drag, args.cycles)

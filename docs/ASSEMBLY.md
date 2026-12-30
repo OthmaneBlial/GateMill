@@ -9,10 +9,10 @@ one parts list for the bench, cut-out labels and a blank trial log.
 
 | Build in order | Illustrated bar map | Print counts | Bought parts | Placement list | Height with feet |
 |---|---|---|---|---|---:|
-| AND | [3 decks](../machines/and/plan.svg) | [33](../machines/and/bom.csv) | [Hardware](../machines/and/hardware.csv) | [IDs](../machines/and/assembly.csv) | 244 |
-| AND → XOR | [4 decks](../machines/chain/plan.svg) | [42](../machines/chain/bom.csv) | [Hardware](../machines/chain/hardware.csv) | [IDs](../machines/chain/assembly.csv) | 284 |
-| One bit | [3 decks](../machines/add1/plan.svg) | [34](../machines/add1/bom.csv) | [Hardware](../machines/add1/hardware.csv) | [IDs](../machines/add1/assembly.csv) | 244 |
-| Four bits | [9 decks](../machines/add4/plan.svg) | [94](../machines/add4/bom.csv) | [Hardware](../machines/add4/hardware.csv) | [IDs](../machines/add4/assembly.csv) | 484 |
+| AND | [3 decks](../machines/and/plan.svg) | [35](../machines/and/bom.csv) | [Hardware](../machines/and/hardware.csv) | [IDs](../machines/and/assembly.csv) | 244 |
+| AND → XOR | [4 decks](../machines/chain/plan.svg) | [45](../machines/chain/bom.csv) | [Hardware](../machines/chain/hardware.csv) | [IDs](../machines/chain/assembly.csv) | 284 |
+| One bit | [3 decks](../machines/add1/plan.svg) | [36](../machines/add1/bom.csv) | [Hardware](../machines/add1/hardware.csv) | [IDs](../machines/add1/assembly.csv) | 244 |
+| Four bits | [9 decks](../machines/add4/plan.svg) | [102](../machines/add4/bom.csv) | [Hardware](../machines/add4/hardware.csv) | [IDs](../machines/add4/assembly.csv) | 484 |
 
 Each row describes a complete machine. You can reuse the base, crank and
 matching parts between trials. Use the map for the current build. Even when
@@ -29,7 +29,7 @@ check its 50 mm scale. The silhouettes are at 1:3.
   The largest footprint is the 182 × 168 deck. Bars lie on a broad face.
   The [offline print trial](../validation/README.md#virtual-printer) used
   a 220 × 220 bed, 0.4 nozzle, 0.2 layers and three perimeters.
-- Begin with one carriage, an 8 mm thick bar, a collar and one deck. Check
+- Begin with one carriage, an 8 mm thick bar, a collar, a pin and one deck. Check
   a free drop through both 8.6 wide slots, a 10 mm carriage stroke and
   shaft fit. Remove first-layer lips and stringing. Inspect the base's
   two 8.6 mm square bearing holes for sag across their roofs. In the
@@ -68,7 +68,7 @@ runs front to back. Use the centre of the square frame as the Y datum.
 
 ## 3. Build a deck on the bench
 
-![Exploded D2 input deck with G2 carriage, K2 keepers, L2 lever, two carry bars and the orange S0 flag](images/plate.jpg)
+![Exploded D2 input deck with G2 carriage, K2 keepers, L2 lever, P2 locking pin, two carry bars and the orange S0 flag](images/plate.jpg)
 
 Support the corners to leave room for the nuts below. The picture shows
 D2 of the four-bit adder. Build all levels in the same order.
@@ -84,21 +84,24 @@ D2 of the four-bit adder. Build all levels in the same order.
 3. Place a 0.6 thick M4 washer on the pivot tab. Engage the **short end**
    of L between the two fork fingers. Insert an M4 × 25 screw from above
    with a washer under its head. Add a third washer and locknut below.
-   Use washers of at most 9 OD. Set enough drag to hold the selected stop
-   through a turn while leaving the lever movable by hand.
+   Use washers of at most 9 OD. Adjust for smooth movement with slight
+   resistance. A separate pin holds the selected stop during a turn.
 
-![The short end sits in the fork on the left. The wider grip on the right is pushed inward for zero.](images/fork.jpg)
+![The gold P2 pin is seated next to the short end of L2. The wider grip on the right is pushed inward for zero.](images/fork.jpg)
 
    The [moving-lever model](../validation/README.md#four-bit-lever-retention)
    assumes 0.12 N·m of resisting torque at each pivot. This corresponds
    to 2.4 N applied tangentially at 50 mm on an unloaded lever. It is
    a starting point for a drag test. Do not use it as the nut tightening
-   torque. Put witness marks on each carriage and frame. Investigate any
-   visible drift and reject a shift of 1 mm or more.
+   torque. Put witness marks on each carriage and frame.
 
 4. At the lever side, push the wide grip **towards the frame for 0**.
-   Pull it **out for 1**. The carriage moves the other way. Check that
-   both stops are reached and mark them. Return to 0.
+   Pull it **out for 1**. The carriage moves the other way. At either
+   stop, drop P through the tab by the fork into D, square shank first.
+   Its 10 × 10 head should sit flat on G. Lift P **5 mm** to switch,
+   hold it up while moving L, then let it drop into the second hole.
+   Check for free seating at both ends. Return to 0. Leave the pins out
+   while stacking the decks.
 5. Turn to the opposite end of the deck. Looking towards the pivot, the
    slots from left to right are **1, 0, 2**. Match the tooth pattern to
    the map. Slide each R into its two vertical grooves from above, beam
@@ -150,21 +153,24 @@ Check each new layer for free return. At SET the cam should clear R0.0 by
 1 and aligned teeth should clear the next bar by 0.8. Square up all four
 columns. Aim for at most 0.3 offset between adjacent frames in either
 direction. Fit the top M5 washers and nuts and tighten diagonally in small
-steps. Recheck the slides after clamping. Secure the foot cups under the
+steps. Recheck the slides after clamping. Insert one pin from the side
+above each input tab and lower it into the zero position. Secure the foot cups under the
 corners. Support the tall stack on a level, stable work surface and leave
 room for your hand around the crank.
 
 ## 5. Turn and read
 
-1. **SET, grip down.** Choose both numbers. For 7 + 5 pull out A0, A1,
-   A2, B0 and B2. Push the other three grips in. Leave the levers alone
-   while the crank is moving.
+1. **SET, grip down.** Lift the pin of each bit to change, move its lever
+   to the stop and reseat the pin. For 7 + 5 pull out A0, A1, A2, B0
+   and B2. Push the other three grips in. Check all eight pin heads are
+   flat against their tabs. Leave the levers alone while turning.
 2. **READ, grip up.** Turn slowly clockwise from the front through half a
    turn. Hold the cam on its flat. Look straight into the windows from
    +X. Count only the stripes above the ticks.
 3. **RESET.** Complete the turn until the grip points down. Check that all
    stripes return below their ticks before changing inputs. If a bar sticks
-   or the crank resists, unload the cam and find the interference.
+   or the crank resists, unload the cam and find the interference. Stop
+   if a pin works loose or a carriage moves 1 mm or more from its mark.
 
 ![Four-bit readout showing only S3 and S2 high for 7 plus 5](images/read.jpg)
 

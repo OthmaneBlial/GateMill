@@ -1,0 +1,34 @@
+add1   friction 0.35   pivot drag 0.12 N m   no reinitialisation
+Turn 1   0 + 0 = 0   flags 00   drift 0.3197 mm   pin lift 0.0037 mm
+  L0 to 1   carriage 9.9997 mm   pin Z -0.0000 mm   peak penetration 0.0871 mm
+Turn 2   1 + 0 = 1   flags 01   drift 0.0072 mm   pin lift 0.0062 mm
+  L1 to 1   carriage 10.0000 mm   pin Z -0.0000 mm   peak penetration 0.0885 mm
+Turn 3   1 + 1 = 2   flags 10   drift 0.0061 mm   pin lift 0.0053 mm
+  L0 to 0   carriage -0.0000 mm   pin Z -0.0000 mm   peak penetration 0.0875 mm
+Turn 4   0 + 1 = 1   flags 01   drift 0.4789 mm   pin lift 0.0066 mm
+  L1 to 0   carriage 0.0002 mm   pin Z -0.0000 mm   peak penetration 0.0885 mm
+Turn 5   0 + 0 = 0   flags 00   drift 0.7049 mm   pin lift 0.0045 mm
+add4   friction 0.35   pivot drag 0.12 N m   no reinitialisation
+Turn 1   0 + 0 = 0   flags 00000   drift 0.7124 mm   pin lift 0.0376 mm
+  L0 to 1   carriage 10.0000 mm   pin Z -0.0000 mm   peak penetration 0.0885 mm
+  L1 to 1   carriage 10.0000 mm   pin Z -0.0000 mm   peak penetration 0.0865 mm
+  L2 to 1   carriage 10.0000 mm   pin Z -0.0000 mm   peak penetration 0.0713 mm
+  L4 to 1   carriage 10.0000 mm   pin Z -0.0000 mm   peak penetration 0.0870 mm
+  L5 to 1   carriage 10.0000 mm   pin Z -0.0000 mm   peak penetration 0.0882 mm
+Turn 2   7 + 5 = 12   flags 01100   drift 0.1104 mm   pin lift 0.0249 mm
+  L5 to 0   carriage 0.0003 mm   pin Z -0.0000 mm   peak penetration 0.0870 mm
+  L6 to 1   carriage 9.9997 mm   pin Z -0.0000 mm   peak penetration 0.0885 mm
+Turn 3   15 + 1 = 16   flags 10000   drift 0.2031 mm   pin lift 0.0133 mm
+  L3 to 1   carriage 10.0000 mm   pin Z -0.0000 mm   peak penetration 0.0866 mm
+  L5 to 1   carriage 10.0000 mm   pin Z -0.0000 mm   peak penetration 0.0885 mm
+  L7 to 1   carriage 9.9997 mm   pin Z -0.0000 mm   peak penetration 0.0885 mm
+Turn 4   15 + 15 = 30   flags 11110   drift 0.3014 mm   pin lift 0.0182 mm
+  L0 to 0   carriage 0.0002 mm   pin Z -0.0000 mm   peak penetration 0.0719 mm
+  L1 to 0   carriage -0.0000 mm   pin Z -0.0000 mm   peak penetration 0.0885 mm
+  L2 to 0   carriage 0.0000 mm   pin Z -0.0000 mm   peak penetration 0.0868 mm
+  L3 to 0   carriage -0.0000 mm   pin Z -0.0000 mm   peak penetration 0.0867 mm
+  L4 to 0   carriage 0.0000 mm   pin Z -0.0000 mm   peak penetration 0.0867 mm
+  L5 to 0   carriage 0.0000 mm   pin Z -0.0000 mm   peak penetration 0.0867 mm
+  L6 to 0   carriage 0.0004 mm   pin Z -0.0000 mm   peak penetration 0.0870 mm
+  L7 to 0   carriage -0.0000 mm   pin Z -0.0000 mm   peak penetration 0.0885 mm
+Turn 5   0 + 0 = 0   flags 00000   drift 0.7127 mm   pin lift 0.0477 mm

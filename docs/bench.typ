@@ -82,7 +82,7 @@ Fit an M5 washer and nut below each corner. Set the projection below the base to
 
 #title("03   /   DECK ASSEMBLY", "Match the teeth to the map")
 #grid(columns: (1.3fr, 1fr), gutter: 5mm,
-  [#photo("plate", "Exploded input deck D2 with guide, keepers, lever and three bars.")
+  [#photo("plate", "Exploded input deck D2 with guide, keepers, lever, pin and three bars.")
    #text(size: 8pt)[D2 in the four-bit machine. R2.1 and R2.0 carry the two possible states. R2.2 displays S0.]],
   [#sub[Seat the carriage]
    Support D at the corners, posts up. Put G between the stops, slots up, fork next to the pivot tab. On the top deck use the cap with its fixed guide, windows pointing to the positive end.
@@ -91,11 +91,11 @@ Fit an M5 washer and nut below each corner. Set the projection below the base to
 #v(4mm)
 #grid(columns: (1fr, 1fr), gutter: 6mm,
   [#sub[Engage the short end]
-   Put a 0.6 mm washer on the tab, then slip L into the fork. Fit the M4 × 25 pivot from above. Put a second washer under the head and a third under the frame, then a locknut. Use 9 mm OD maximum. Adjust the drag so the carriage holds its stop during a turn.
-   #sub[Label the two stops]
-   At the lever side, push the wide grip towards the frame for *0*. Pull it out for *1*. The carriage moves the other way by 10 mm. Return it to 0.],
-  [#photo("fork", "Lever at zero with the short end inside the fork.")
-   #text(size: 8pt)[At zero the wide grip on the right points inward. Leave the cap without a lever.]])
+   Put a 0.6 mm washer on the tab, then slip L into the fork. Fit the M4 × 25 pivot from above. Fit a washer under the head and another under the frame, then a locknut. Use 9 mm OD maximum. Check smooth travel.
+   #sub[Lock the two stops]
+   Push the grip in for *0* or pull it out for *1*. At each stop, drop the 5 mm square pin P through G into D. Its head should sit flat. Lift it 5 mm to change a bit. Return to 0 and remove P for stacking.],
+  [#photo("fork", "Gold locking pin P2 seated next to the lever fork. L2 is set to zero.")
+   #text(size: 8pt)[The gold pin is down at zero. The top deck has no lever or pin.]])
 #sub[Insert the bars]
 Face the opposite end from the lever. Slots run left to right in the order *1, 0, 2*. Leave blank slots empty. Slide each bar in from above, beam down and teeth up. The shoe with the small step at the top faces you. Lift each bar by 23 mm and check that it drops without help.
 #note[*Fit check.* Each bar is 8 mm thick and 120 mm long. Its slot is 8.6 mm wide and the end walls are 120.6 mm apart. Remove first-layer lips before adjusting dimensions.]
@@ -110,18 +110,18 @@ Face the opposite end from the lever. Slots run left to right in the order *1, 0
 #sub[Start at the bottom of the map]
 Park the crank down. Set the levers to 0. Lower each completed deck over the four rods. Let the towers below come through its opening. The 40 mm posts touch the next frame directly. On even levels the pivot belongs at the left, steps to the right (+X). On odd levels the pivot belongs at the front, steps to the back (+Y). Turn the entire deck.
 
-Check for 1 mm at the parked cam and 0.8 mm under the next bar at each active tooth. Square the columns, fit the upper M5 washers and nuts, then tighten diagonally in small steps. Recheck free movement. Secure the foot cups. Support the stack on a level surface.
+Check for 1 mm at the parked cam and 0.8 mm under the next bar at each active tooth. Square the columns, fit the upper M5 washers and nuts, then tighten diagonally in small steps. Recheck free movement. Fit a pin P to every input. Secure the foot cups on a level surface.
 #v(4mm)
 #grid(columns: (1fr, 1fr), gutter: 6mm,
   [#sub[SET · Grip down]
-   Set A on the left, B at the front. Weights increase from 1 to 8, bottom to top on each face. For 7 + 5 pull out A0, A1, A2, B0 and B2. Push the rest in.
+   Set A at left and B in front. Weights run 1 to 8 from bottom to top. Lift P, move L to its stop and reseat P. For 7 + 5 pull out A0, A1, A2, B0 and B2. Push the rest in.
    #sub[READ · Grip up]
    Turn clockwise from the front through half a turn. Hold the flat. From the right, count the stripes above the ticks. The top left carries 16. The right column reads 8, 4, 2, 1 from top to bottom.
    #sub[RESET · Grip down]
    Complete the revolution. Wait for every stripe to return before moving a lever. Stop if anything binds.],
   [#photo("read", "S3 and S2 high. The other three indicators are low.")
    #text(size: 8pt)[Four-bit READ. S3 and S2 give 8 + 4 = 12. The two-gate chain has its window at the back.]])
-#note[*Check lever drag.* Mark each stop. Watch the marks during a loaded turn. A loose pivot can let a selector drift even when the sum looks correct. Adjust the pivot and repeat if any mark shifts. Never switch inputs while the stack is raised.]
+#note[*Check the pins.* Each shank should enter the frame by 4 mm. Mark the stops. Stop for a loose pin or a shift of 1 mm or more. Never switch inputs while the stack is raised.]
 #pagebreak()
 
 #set page(margin: 0mm, footer: none)
@@ -182,7 +182,7 @@ Alternate 11 and 00 for ten pairs. The carry must fall without help before chang
    "15 + 1", "1111", "0001", "10000", "Carry propagation",
    "15 + 15", "1111", "1111", "11110", "Maximum output",
    "14 + 15", "1110", "1111", "11101", "Off-centre load"))
-#text(size: 9pt)[Repeat each setting ten times. Alternate 15 + 15 and 0 + 0 for ten more pairs. Note travel from rest, drift at the lever stops, any sticking and any need to help a bar return.]
+#text(size: 9pt)[Repeat each setting ten times. Alternate 15 + 15 and 0 + 0 for ten more pairs. Note travel from rest, drift at the lever stops, pin lift, sticking or any need to help a bar return.]
 #chart((1fr, 1.4fr, 1.45fr, 1.8fr, 1.4fr, 2.4fr), ("Turn", "Inputs", "Read", "Rise (mm)", "Reset", "Notes") + range(10).map(i => (str(i + 1), " ", " ", " ", " ", " ")).flatten(), pad: 3.2mm)
 #sub[Cut-out labels · four bits]
 #text(size: 9pt)[Mark the fixed columns near the controls and windows. Keep the labels off moving parts. Each input label gives the selector and its weight.]

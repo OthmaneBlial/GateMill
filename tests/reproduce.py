@@ -1,6 +1,7 @@
 """Rebuild into an empty directory and compare geometry, traces and print hashes."""
 
 from hashlib import sha256
+import math
 from pathlib import Path
 import subprocess
 import xml.etree.ElementTree as ET
@@ -32,26 +33,37 @@ def printer_checks(job):
         raise AssertionError(f'printer accepted {old} replaced by {new}')
 
 
-def contact_report(out, suffix='', focused=False):
+def contact_report(out, suffix='', focused=False, cycles=3):
     """Reconstruct each stored model answer from the recorded stripe heights."""
     truth = rows(out/'simulation.csv')
     names = [name for name in ('a', 'b', 'z') if name in truth[0]]
     targets = {(0, 0), (7, 5), (15, 1), (15, 15), (14, 15)}
+    flags = {r['signal']+'_mm' for r in rows(out/'assembly.csv')
+             if r['id'].startswith('R') and r['signal'].startswith('S')}
+    moving = suffix in ('-moving', '-endurance')
     expected = {}
     for row in truth:
         key = tuple(int(row[n]) for n in names)
         repeat = len(truth) <= 8 or key in targets
         if repeat or not focused:
-            for cycle in range(1, 4 if repeat else 2):
+            for cycle in range(1, cycles+1 if repeat else 2):
                 expected[key, cycle] = int(row['reference'])
     report = Path('validation/dynamics')/f'{out.name}{suffix}.csv'
     for row in rows(report):
         key = tuple(int(row[n]) for n in names)
         value = expected.pop((key, int(row['cycle'])))
-        high = sum(1 << int(k[1]) for k, v in row.items() if k.startswith('S') and float(v) >= 10)
+        assert all(math.isfinite(float(v)) for v in row.values()), (report, row)
+        assert float(row['friction']) == (.35 if suffix else .20)
+        assert {k for k in row if k.startswith('S')} == flags
+        high = sum(1 << int(k[1]) for k in flags if float(row[k]) >= 10)
         assert high == int(row['model_output']) == value, (report, row)
-        assert float(row['reset_mm']) < .25 and float(row['max_penetration_mm']) < .25
-        assert float(row.get('max_drift_mm', 0)) < 1
+        assert 0 <= float(row['reset_mm']) < .25 and 0 <= float(row['max_penetration_mm']) < .25
+        assert 0 <= float(row['max_lag_deg']) < math.degrees(.15)
+        assert 0 < float(row['peak_drive_Nm']) <= .45
+        assert ('pivot_drag_Nm' in row) == moving
+        if moving:
+            assert float(row['pivot_drag_Nm']) == .12
+            assert 0 <= float(row['max_drift_mm']) < 1 and 0 <= float(row['pin_lift_mm']) < 1
         if out.name == 'chain':
             active = [i for i in (0, 1) if float(row[f'R2.{i}_mm']) >= 10]
             assert active == [key[0] & key[1]]
@@ -69,8 +81,8 @@ def verify(tmp):
         contact_report(out)
         if name == 'add4':
             contact_report(out, '-friction-035', focused=True)
-            contact_report(out, '-moving', focused=True)
-        elif name == 'chain':
+            contact_report(out, '-moving', focused=True, cycles=10)
+        elif name in ('chain', 'add1'):
             contact_report(out, '-moving')
         plan = ET.parse(out/'plan.svg')
         for r in rows(out/'assembly.csv'):

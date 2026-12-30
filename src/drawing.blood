@@ -43,7 +43,7 @@ fn drawing(layers: [Layer]) -> str {
     }
     svg.push("<g transform='translate(48 ${h-242})' font-size='23'>")
     svg.push("<text y='22' font-size='26' font-weight='700'>Orientation</text><text y='62'>Face the positive end of each deck. Slots run left to right. The stepped shoe faces you.</text>")
-    svg.push("<text y='100'>Use four K keepers per deck. Fit lever L to each input. The top frame is the cap.</text>")
+    svg.push("<text y='100'>Use four K keepers per deck. Fit lever L and pin P to each input. The top frame is the cap.</text>")
     svg.push("<text y='138'>Orange marks a result bar. Paint the stripe in the recess on its stepped end.</text>")
     svg.push("<path d='M0 173H300M0 165V181M300 165V181' stroke='#122f38' stroke-width='3'/><text x='318' y='181' font-size='19'>50 mm</text>")
     svg.push("<text x='1164' y='181' font-size='19' text-anchor='end'>See assembly.csv for every part and its position</text></g></g></svg>\n")

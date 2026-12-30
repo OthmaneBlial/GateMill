@@ -13,6 +13,9 @@ const WALL: i64 = 30
 const OUTER: i64 = END + FIT + WALL
 const SHOE: i64 = 460
 const GUIDE: i64 = 640
+const PIN_X: i64 = -860
+const PIN_Y: i64 = 460
+const HALF_PIN: i64 = 25
 
 fn lane(i: u64) -> i64 {
     match i { 0 => 0, 1 => -LANE, _ => LANE }
@@ -59,6 +62,22 @@ priv fn Solid.window(mut s: Solid, t: i64) {
     s.cut(x, OUTER, y-18, y-6, 256, 268)
 }
 
+// Insert the square pin through the carriage and into one of two deck holes.
+priv fn Solid.socket(mut s: Solid, x: i64, frame: bool) {
+    let r = HALF_PIN + FIT
+    // Let the pin drop in at either stop despite transverse carriage play.
+    let dx = if frame { r+1 } else { r }
+    let dy = if frame { r+1+FIT } else { r }
+    s.cut(x-dx, x+dx, PIN_Y-dy, PIN_Y+dy, 0, if frame { 50 } else { 40 })
+}
+
+fn pin() -> Mesh {
+    let s = Solid {}
+    s.box(-50, 50, -50, 50, 0, 80)
+    s.box(-HALF_PIN, HALF_PIN, -HALF_PIN, HALF_PIN, 80, 160)
+    s.mesh()
+}
+
 fn carriage(fixed: bool, windows: u64) -> Mesh {
     let s = Solid {}
     for d in [-1i64, 1i64] {
@@ -83,6 +102,8 @@ fn carriage(fixed: bool, windows: u64) -> Mesh {
         s.box(-980, -OUTER, 315, 355, 0, 40)
         s.box(-980, -938, 315, 355, 40, 100)
         s.box(-842, -800, 315, 355, 40, 100)
+        s.box(PIN_X-60, PIN_X+60, 315, PIN_Y+60, 0, 40)
+        s.socket(PIN_X, false)
     }
     s.mesh()
 }
@@ -104,6 +125,8 @@ fn deck(fixed: bool) -> Mesh {
     if !fixed {
         s.box(-980, -780, -100, 100, 0, 90)
         s.cut(-913, -867, -23, 23, 0, 90)
+        s.box(-980, -780, PIN_Y-70, PIN_Y+70, 0, 50)
+        for state in 0..2u64 { s.socket(PIN_X + shift(state), true) }
     }
     let stop = if fixed { OUTER + FIT } else { OUTER + HALF_THROW }
     for d in [-1i64, 1i64] {

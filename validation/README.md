@@ -26,8 +26,9 @@ compares every file byte for byte. It checks mesh integrity, motion,
 hardware clearances and consistency with the slicer receipts. It also
 checks the stored model readings against the generated reference and
 verifies that the compiler refuses to overwrite a populated directory.
-The [workflow](../.github/workflows/verify.yml) runs these checks on Linux
-and repeats the contact simulations for the three smaller machines.
+The [workflow](../.github/workflows/verify.yml) runs these checks on Linux,
+repeats the contact simulations for the three smaller machines and moves
+the pins and levers on the one-bit stack.
 
 ## Logic and geometry
 
@@ -71,10 +72,10 @@ adhesion, dimensional error and strength. Reslice with a calibrated profile.
 
 | Build | Distinct models | Copies | Estimated 1.75 mm filament |
 |---|---:|---:|---:|
-| [AND](printing/and.csv) | 14 | 33 | 205.5 m |
-| [AND → XOR](printing/chain.csv) | 17 | 42 | 263.4 m |
-| [One bit](printing/add1.csv) | 15 | 34 | 209.4 m |
-| [Four bits](printing/add4.csv) | 20 | 94 | 578.7 m |
+| [AND](printing/and.csv) | 15 | 35 | 206.8 m |
+| [AND → XOR](printing/chain.csv) | 18 | 45 | 265.4 m |
+| [One bit](printing/add1.csv) | 16 | 36 | 210.7 m |
+| [Four bits](printing/add4.csv) | 21 | 102 | 584.3 m |
 
 ## Contact dynamics
 
@@ -105,6 +106,7 @@ of reset error and penetration, and less than 0.15 radian of lag.
 | [AND](dynamics/and.csv) | 4 | 12 | 20.555 mm |
 | [AND → XOR](dynamics/chain.csv) | 8 | 24 | 17.657 mm |
 | [Half adder](dynamics/add1.csv) | 4 | 12 | 20.196 mm |
+| [Four bits](dynamics/add4.csv) | 256 | 266 | 13.152 mm |
 
 These numbers are solver outputs. The model omits play in the clamped
 frame and axle, changes to selector positions under load, infill, elastic
@@ -126,10 +128,27 @@ floor into narrow pads under each slot. The checker now splits the guide
 at the top of its 4 mm base before merging columns. This produces a
 continuous bearing surface across the slots. The same pose now agrees
 with the corner bound. Grid occupancy matched for all four guide types.
-The print files and penetration limit are unchanged. The corrected
-model passed ten consecutive 14 + 15 turns at μ = 0.20. The archived
-[266-turn sweep](dynamics/add4.csv) was run with the original contact
-boxes and the selectors fixed.
+This fix did not change the print files or the penetration limit. The
+corrected model passed ten consecutive 14 + 15 turns at μ = 0.20 and
+five with the step halved to 0.25 ms.
+
+### Why each input has a pin
+
+The [first lever design](https://github.com/OthmaneBlial/GateMill/tree/5151eda)
+relied on pivot drag. A longer run at μ = 0.35 read 29 for 14 + 15
+but failed the penetration limit on turn eight at 0.365 mm. A separate
+test tried to change a bit on the one-bit stack. With the carriage
+constrained to move horizontally, applying 0.20 N·m to the lever moved
+the carriage just 0.028 mm. The floor contacts were developing excessive
+normal forces because the track also fixed the carriage height.
+
+Allowing vertical movement between the deck and keepers let the lever
+drive the full 10 mm. It also exposed **2.574 mm of drift** on the
+first loaded 14 + 15 turn. This exceeded the 1 mm allowance. GateMill
+now prints a [locking pin](../machines/add4/stl/pin.stl) for each input.
+The [socket dimensions](../docs/MECHANISM.md#clearance-checks) allow
+the pin to move with the carriage while raised and hold it at either
+stop when seated.
 
 ### Friction sensitivity
 
@@ -149,14 +168,16 @@ assumption about the surfaces. The actual coefficient is unknown.
 ### Transfer between two gates
 
 ```sh
-python tests/dynamics.py --friction .35 --pivot-drag .12 --reports build/moving-levers machines/chain
+python tests/dynamics.py --friction .35 --pivot-drag .12 --reports build/moving-levers machines/chain machines/add1
 ```
 
-In this test each input carriage moves along its track, each lever turns
-on its pivot and the two interact through contact at the fork. The assumed
-pivot friction resists rotation with up to 0.12 N·m. The solver rejects a
-carriage that moves 1 mm or more from its selected stop. The model still
-constrains the tracks and the pivot axes to be straight.
+In this test each lever turns on its pivot and pushes the carriage
+through contact with the fork. Carriages and pins can move along the
+track and vertically. The deck, keepers and socket walls limit travel
+through contact. Pivot friction resists rotation with up to 0.12 N·m.
+A carriage moving 1 mm from its selected stop or a pin lifting 1 mm
+during cranking fails the test. The model assumes straight tracks and
+pivots. It omits carriage yaw, pin tilt and local bending.
 
 The last stage can only read the AND gate through two intermediate bars.
 The model measures the centres of R2.0 and R2.1 at READ. All eight inputs
@@ -167,42 +188,70 @@ positions.
 | Model | Turns | Smallest high on the AND bars | Smallest high on S0 |
 |---|---:|---:|---:|
 | [Fixed selectors, μ = 0.20](dynamics/chain.csv) | 24 | 19.697 mm | 17.657 mm |
-| [Moving selectors, μ = 0.35](dynamics/chain-moving.csv) | 24 | 19.833 mm | 17.817 mm |
+| [Moving selectors, μ = 0.35](dynamics/chain-moving.csv) | 24 | 19.858 mm | 17.843 mm |
 
-The largest simulated carriage movement in the second run was 0.1262 mm.
+In the second run, peak carriage movement was 0.7107 mm and the largest
+pin lift was 0.0402 mm. Under the same conditions the [one-bit
+adder](dynamics/add1-moving.csv) passed all 12 turns. Its smallest
+high was 20.331 mm and the largest pin lift was 0.0136 mm.
+
+### Changing settings between turns
+
+```sh
+python tests/switching.py machines/add1 machines/add4
+```
+
+In the [switching test](../tests/switching.py) the machine starts at
+zero. The model keeps its position and velocity from one turn to the
+next. With the crank parked, a vertical force lifts a pin 5 mm. A
+torque of up to 0.20 N·m turns the corresponding lever. Contact with
+the fork must move the carriage the full 10 mm. The pin drops into the
+new socket before the next crank turn. The test rejects a change that
+misses its stop or leaves the pin raised by 0.25 mm or more.
+
+The [two continuous runs](dynamics/switching.txt) passed. The one-bit
+stack displayed 0, 1, 2, 1, 0. On the four-bit stack, 18 lever changes
+took the machine from 0 + 0 through 7 + 5, 15 + 1 and 15 + 15 and
+back to 0 + 0. The flags read **0, 12, 16, 30, 0**. Peak drift during
+these five crank turns was 0.7127 mm. The assumed hand forces do not
+measure the effort a printed machine will require.
 
 ### Four-bit lever retention
 
 ```sh
-python tests/dynamics.py --focused --friction .35 --pivot-drag .12 --reports build/moving-levers machines/add4
+python tests/dynamics.py --focused --cycles 10 --friction .35 --pivot-drag .12 --reports build/endurance machines/add4
 ```
 
-All eight levers and carriages can move in this run. Each row summarises
-three consecutive full turns starting from one setting. [The per-turn
-record](dynamics/add4-moving.csv) retains all five individual heights.
-Drift is the largest departure from an initial stop at any point in a
-turn, across all eight selectors.
+All eight levers, carriages and pins can move in this run. Each row
+summarises ten consecutive turns at one setting, with no reset of the
+model between turns. [All 50 readings](dynamics/add4-moving.csv) matched
+the expected flags. Drift is the largest departure from an initial stop
+at any point in a turn, across all eight selectors.
 
-| A + B | Flags S4…S0 | Smallest high | Peak selector drift |
-|---|---|---:|---:|
-| 0 + 0 | `00000` | None | 0.0311 mm |
-| 7 + 5 | `01100` | 14.477 mm | 0.4017 mm |
-| 15 + 1 | `10000` | 14.208 mm | 0.4508 mm |
-| 15 + 15 | `11110` | 13.670 mm | 0.4553 mm |
-| 14 + 15 | `11101` | 13.388 mm | 0.5181 mm |
+| A + B | Flags S4…S0 | Smallest high | Peak selector drift | Peak pin lift |
+|---|---|---:|---:|---:|
+| 0 + 0 | `00000` | None | 0.7256 mm | 0.0376 mm |
+| 7 + 5 | `01100` | 14.457 mm | 0.6564 mm | 0.0348 mm |
+| 15 + 1 | `10000` | 14.197 mm | 0.7063 mm | 0.1864 mm |
+| 15 + 15 | `11110` | 13.650 mm | 0.7073 mm | 0.0846 mm |
+| 14 + 15 | `11101` | 13.329 mm | 0.7399 mm | 0.4252 mm |
 
-A **negative control** with zero pivot drag on 14 + 15 still read 29
-on the first turn but failed the 1 mm limit. A selector moved 4.18 mm.
-To reproduce that failure, run the following from the root with the QA
-environment active. The expected outcome is a selector drift assertion.
+### Negative control without the pins
+
+Removing only the pins from the final model let a carriage move
+**2.563 mm** on the first 14 + 15 turn. The flags still read 29, but
+the 1 mm drift limit caught the fault. The same turn with pins measured
+0.7224 mm of drift. To repeat the control, use the QA environment at the
+repository root. The expected outcome is a selector drift assertion.
 
 ```sh
 PYTHONPATH=tests python - <<'PY'
 from pathlib import Path
 from dynamics import Machine, run
 m = Machine(Path('machines/add4'))
+m.pins.clear()
 case = next(r for r in m.cases if (r['a'], r['b']) == ('14', '15'))
-list(run(m, case, friction=.35, reps=1, drag=0))
+list(run(m, case, friction=.35, reps=1, drag=.12))
 PY
 ```
 

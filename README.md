@@ -10,10 +10,14 @@ blood run -- examples/add4.gm build/add4
 **256 of 256 sums passed** in the [gate network](machines/add4/simulation.csv),
 the [STL motion check](validation/motion/add4.csv) and a [contact simulation
 with the selectors held at their stops](validation/dynamics/add4.csv).
-The last test ran 266 crank turns, including repeats.
+The last test ran 266 crank turns, including repeats. With the levers
+free to move, [five settings passed ten turns each](validation/README.md#four-bit-lever-retention).
+A [continuous simulation](validation/dynamics/switching.txt) lifted pins,
+moved levers and turned the crank through the four examples below, then
+returned to zero.
 
 The [printer mock](validation/printing/add4.csv) replayed slicer paths for
-20 distinct models covering 94 parts. **No machine has been printed or
+21 distinct models covering 102 parts. **No machine has been printed or
 tested on a bench.**
 
 [Download the A4 guide](docs/GateMill.pdf) · [STL files](machines/add4/stl) ·
@@ -49,10 +53,12 @@ explain the drive, stroke and clearances.
 
 ## Set, turn, read
 
-With the grip down, push a lever in for 0 or pull it out for 1. Set A
-on the left and B at the front. Weights run 1, 2, 4, 8 from bottom to top.
-Turn the crank half a turn and read the stripes above their ticks.
-Complete the turn to reset before changing the inputs.
+With the crank down, lift an input's square pin 5 mm. Push its lever in
+for 0 or pull it out for 1. Drop the pin back in to hold the setting.
+Set A on the left and B at the front. Weights run 1, 2, 4, 8 from bottom
+to top. Check that all eight pins are seated. Turn the crank half a turn
+and read the stripes above their ticks. Complete the turn to reset before
+changing the inputs.
 
 | Inputs | A3…A0 | B3…B0 | Simulated S4…S0 | Sum |
 |---|---|---|---|---:|
@@ -64,15 +70,15 @@ Complete the turn to reset before changing the inputs.
 ## Build in stages
 
 Follow the [illustrated assembly steps](docs/ASSEMBLY.md). Start with
-the short stack to check free return and lever drag. Each build directory
+the short stack to check free return and pin fit. Each build directory
 contains a complete set of parts, maps and simulation results.
 
 | Program | Machine | Settings | Printed pieces needed |
 |---|---|---:|---:|
-| [and.gm](examples/and.gm) | [AND gate](machines/and) | 4 | 33 |
-| [chain.gm](examples/chain.gm) | [AND driving XOR](machines/chain) | 8 | 42 |
-| [add1.gm](examples/add1.gm) | [One bit with carry](machines/add1) | 4 | 34 |
-| [add4.gm](examples/add4.gm) | [Four bits with carry](machines/add4) | 256 | 94 |
+| [and.gm](examples/and.gm) | [AND gate](machines/and) | 4 | 35 |
+| [chain.gm](examples/chain.gm) | [AND driving XOR](machines/chain) | 8 | 45 |
+| [add1.gm](examples/add1.gm) | [One bit with carry](machines/add1) | 4 | 36 |
+| [add4.gm](examples/add4.gm) | [Four bits with carry](machines/add4) | 256 | 102 |
 
 A source file defines one function. Use two distinct inputs of equal
 width from `u1` through `u4`, each used once. Addition widens the result

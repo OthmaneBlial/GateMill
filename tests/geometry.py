@@ -34,7 +34,7 @@ def read_mesh(path, count):
     return mesh
 
 
-def boxes(mesh, guide=False):
+def boxes(mesh, split=None):
     """Pair horizontal faces of each grid column, then coalesce adjacent boxes."""
     columns = defaultdict(list)
     for t, n in zip(mesh.triangles.round(4), mesh.face_normals):
@@ -50,11 +50,11 @@ def boxes(mesh, guide=False):
         for i in range(0, len(hits), 4):
             (lo, a), p, (hi, b), q = hits[i:i+4]
             assert p == (lo, -1) and q == (hi, 1) and a == -1 and b == 1
-            # Keep the 4 mm guide floor continuous. Seams under a shoe can
-            # produce spurious deep contacts between almost parallel boxes.
-            if guide and lo < 4 < hi:
-                spans.append((*xy, lo, 4))
-                lo = 4
+            # Keep guide floors and pin heads continuous. Seams can produce
+            # spurious deep contacts between almost parallel boxes.
+            if split and lo < split < hi:
+                spans.append((*xy, lo, split))
+                lo = split
             spans.append((*xy, lo, hi))
     for _ in range(2):
         for k in (0, 2, 4):
@@ -73,7 +73,7 @@ def boxes(mesh, guide=False):
     result = np.array(spans).reshape(-1, 3, 2).transpose(0, 2, 1)
     assert math.isclose(np.prod(result[:, 1]-result[:, 0], axis=1).sum(), mesh.volume,
                         rel_tol=2e-6)
-    if guide:
+    if split == 4:
         for x in (-55, 55):
             floor = np.array([[x-5, -26, 0], [x+5, 26, 4]])
             assert any(np.all(lo <= floor[0]) and np.all(hi >= floor[1]) for lo, hi in result)
@@ -109,10 +109,12 @@ class Machine:
         assert set(qty) == {s.name for s in (path/'stl').glob('*.stl')}
         self.meshes = {r['stl'][:-4]: read_mesh(path/'stl'/r['stl'], int(r['triangles']))
                        for r in bom}
-        guides = {r['part'] for k, r in self.parts.items() if k.startswith('G')}
-        self.shapes = {k: boxes(m, k in guides) for k, m in self.meshes.items() if k != 'cam'}
+        splits = {r['part']: 4 for k, r in self.parts.items() if k.startswith('G')}
+        splits['pin'] = 8
+        self.shapes = {k: boxes(m, splits.get(k)) for k, m in self.meshes.items() if k != 'cam'}
         self.rails = defaultdict(list)
         self.fixed = {}
+        self.pins = {}
         self.slides = {}
         self.markers = {}
         self.inputs = {}
@@ -127,6 +129,11 @@ class Machine:
             if key[0] in 'EJHL':
                 continue
             shape = self.shapes[row['part']] @ rotation(roll, turn).T + pos
+            if key[0] == 'P':
+                d = int(key[1:])
+                assert row['signal'] == self.inputs[d]
+                self.pins[d] = np.sort(shape, axis=1)
+                continue
             self.fixed[key] = np.sort(shape, axis=1)
             if key[0] in 'GR':
                 d = int(key[1:].split('.')[0])

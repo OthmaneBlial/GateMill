@@ -2,7 +2,7 @@ namespace gatemill
 
 @derive(Copy, Eq)
 enum Part {
-    Base, Foot, Cam, Crank, Collar, Deck, Slide, ReadSlide, Cap, Guide, Twin, Lever, Keeper, Bar(u64)
+    Base, Foot, Cam, Crank, Collar, Deck, Slide, ReadSlide, Cap, Guide, Twin, Lever, Pin, Keeper, Bar(u64)
 }
 
 fn Part.name(p: Part) -> str {
@@ -10,7 +10,7 @@ fn Part.name(p: Part) -> str {
         .Base => "base", .Foot => "foot", .Cam => "cam", .Crank => "crank", .Collar => "collar",
         .Deck => "deck", .Slide => "slide", .ReadSlide => "read-slide",
         .Cap => "cap", .Guide => "guide", .Twin => "twin-guide",
-        .Lever => "lever", .Keeper => "keeper", .Bar(m) => "bar-$m",
+        .Lever => "lever", .Pin => "pin", .Keeper => "keeper", .Bar(m) => "bar-$m",
     }
 }
 
@@ -19,7 +19,8 @@ fn Part.mesh(p: Part) -> Mesh {
         .Base => foundation(), .Foot => foot(), .Cam => cam(), .Crank => crank(), .Collar => collar(),
         .Deck => deck(false), .Slide => carriage(false,0), .ReadSlide => carriage(false,1),
         .Cap => deck(true), .Twin => carriage(true,2),
-        .Guide => carriage(true,1), .Lever => lever(), .Keeper => keeper(), .Bar(m) => bar(m).mesh(),
+        .Guide => carriage(true,1), .Lever => lever(), .Pin => pin(),
+        .Keeper => keeper(), .Bar(m) => bar(m).mesh(),
     }
 }
 
@@ -72,6 +73,8 @@ priv fn Plan.layer(mut p: Plan, d: u64, layers: [Layer]) {
         // The leading edge of the arm meets the far corner of the fork.
         let angle = (9.8f64.atan2(35.5) - (4.0 / 9.8f64.hypot(35.5)).asin()) * 180.0 / std.f64.PI
         p.place("L$d", .Lever, l.input, x,y,z+6,0,yaw+angle)
+        let (px,py) = xy(d, PIN_X+off, PIN_Y)
+        p.place("P$d", .Pin, l.input, px,py,z+80,180,yaw)
     }
     for i in 0..4u64 {
         let ex: i64 = if i < 2 { -1 } else { 1 }

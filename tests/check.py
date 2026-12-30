@@ -33,6 +33,8 @@ def drive(m, hardware):
         for k, fixed in hardware.items():
             if k != 'shaft':
                 assert not overlaps(hull[None], fixed), (key, k)
+        for d, pin in m.pins.items():
+            assert not overlaps(hull[None], envelope(pin, 0, m.axis(f'G{d}'))), (key, d)
     cam = polar(m, 'E')
     angles = np.radians(np.arange(0, 361))
     heights = np.cos(angles)[:, None]*cam[:, 2] - np.sin(angles)[:, None]*cam[:, 0]
@@ -170,6 +172,7 @@ def lever_sweep(m, hardware):
                 continue
             near.append(envelope(shape, 0, m.axis(k)))
         near.extend(b for b in hardware.values() if overlaps(region[None], b))
+        near.append(envelope(m.pins[d], 0, m.axis(f'G{d}') + [0, 0, 10]))
         other = np.concatenate(near)-pivot
         fork = m.fixed[f'G{d}']-pivot
         for direction in (1, -1):
@@ -185,6 +188,36 @@ def lever_sweep(m, hardware):
                 assert not lever_overlap(arm, turn+theta, slide), (key, theta, dx)
                 assert not lever_overlap(arm, turn+theta, other), (key, theta)
             assert np.isclose(dx, 10 if direction == 1 else 0)
+
+
+def pin_sweep(m, hardware):
+    """Lift 5 mm to change a bit, or 10 mm to remove a pin from the side."""
+    assert m.pins.keys() == m.inputs.keys()
+    metal = np.concatenate(list(hardware.values()))
+    for d, pin in m.pins.items():
+        guide, deck = f'G{d}', f'D{d}'
+        axis = m.axis(guide)
+        lift = np.array([0, 0, 10])
+        assert np.allclose(pin[:, 1]-pin[:, 0], [[10, 10, 8], [5, 5, 8]])
+        assert pin[:, 0, 2].min() == 40*d-8
+        # Check the go and no-go limits of each socket on both axes.
+        for k, shift in [(guide, 0), (deck, 0), (deck, axis)]:
+            p = pin + shift
+            gap = np.array([.3, .3, 0]) if k == guide else np.where(axis, .4, [.7, .7, 0])
+            assert not overlaps(envelope(p, -gap, gap+lift), m.fixed[k])
+            for u in np.eye(3)[:2]:
+                for sign in (-1, 1):
+                    assert overlaps(p + sign*(gap+.01)*u, m.fixed[k]), ('missing wall', k, shift, u)
+        assert not overlaps(envelope(pin+lift/2, 0, axis), m.fixed[deck])
+        entry = envelope(pin+lift, -4*axis, axis)
+        path = envelope(pin, 0, axis+lift)
+        assert not overlaps(path, metal) and not overlaps(entry, metal)
+        for k, shape in m.fixed.items():
+            travel = [0, 0, 23 if k.startswith('R') else 0]
+            obstacle = envelope(shape, 0, m.axis(k)+travel)
+            assert not overlaps(entry, obstacle), ('pin entry', d, k)
+            if k not in (guide, deck):
+                assert not overlaps(path, obstacle), ('pin travel', d, k)
 
 
 def repeat(m, contacts, switches, travel, rng):
@@ -220,6 +253,7 @@ def check(path, reports):
     lifts = drive(m, hardware)
     contacts, clearance = mesh_links(m)
     pairs = swept_pairs(m)
+    pin_sweep(m, hardware)
     lever_sweep(m, hardware)
     states, readings = [], []
     flags = sorted(m.markers, key=m.markers.get)

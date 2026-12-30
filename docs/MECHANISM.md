@@ -11,8 +11,8 @@ length keeps its underside over the contact point.
 
 | Program | Printed parts | Input states | Nominal high at READ | Smallest high in the tolerance sweep |
 |---|---:|---:|---:|---:|
-| [AND](../examples/and.gm) | 33 | 4 | 20.4 mm | 19.8 mm |
-| [AND then XOR](../examples/chain.gm) | 42 | 8 | 19.6 mm | 18.8 mm |
+| [AND](../examples/and.gm) | 35 | 4 | 20.4 mm | 19.8 mm |
+| [AND then XOR](../examples/chain.gm) | 45 | 8 | 19.6 mm | 18.8 mm |
 
 These are rigid-body calculations. [AND readings](../validation/motion/and.csv)
 and [chain readings](../validation/motion/chain.csv) include 20 simulated
@@ -46,7 +46,7 @@ repeatability, required torque or resistance to binding.
 
 ## The half adder
 
-[One-bit source](../examples/add1.gm) · [34 printed parts](../machines/add1/bom.csv) · [Four simulated settings](../validation/motion/add1.csv)
+[One-bit source](../examples/add1.gm) · [36 printed parts](../machines/add1/bom.csv) · [Four simulated settings](../validation/motion/add1.csv)
 
 The first lever routes the crank pulse to one of two bars. The second lever
 shifts both. In position 00 no flag rises. In 01 or 10 the selected bar lifts
@@ -63,8 +63,8 @@ rail, the local flag, or both. The final deck needs only S3 and S4.
 
 The [contact list](../machines/add4/links.csv) gives every driving bar,
 receiver, lever setting and point in millimetres. In the [assembly table](../machines/add4/assembly.csv),
-D is the stationary deck, G the guided carriage, L the lever, K a keeper and
-R a moving bar. The first number is the level, counting from zero. The
+D is the stationary deck, G the guided carriage, L the lever, P its locking
+pin, K a keeper and R a moving bar. The first number is the level, counting from zero. The
 number after a dot on R is its slot. All placements refer to SET with
 every input at zero. Rotate a print first about X, then Z, then translate.
 
@@ -114,6 +114,20 @@ positive end of its deck. Only output slots have windows. Colour the
 recessed 4 mm stripe on each flag and the numerals on the housing.
 
 ## Clearance checks
+
+The [pin](../machines/add4/stl/pin.stl) takes the sideways load that
+could otherwise shift a lever during the turn. Its 5 mm square shank
+passes through a 5.6 mm square hole in G. The two holes in D are 10 mm
+apart. Each measures 5.8 mm along the stroke and 6.4 mm across it.
+The extra transverse space accommodates the carriage's 0.3 mm of side
+play. Along the stroke the two fits together allow 0.3 + 0.4 = 0.7 mm
+of movement with the pin down. That leaves 0.3 mm for print error and
+wear within the 1 mm drift allowance.
+
+The shank engages 4 mm into the frame at rest. Lifting it 5 mm clears
+the frame by 1 mm while leaving 3 mm in the carriage. The [mesh
+test](../tests/check.py) checks this transfer, both seats, the walls at
+the clearance limits and a 10 mm lift for removal from the side.
 
 The mesh checker pairs horizontal faces of each printed grid column to
 recover rectangular volumes. It verifies the volume against the STL,

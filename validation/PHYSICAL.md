@@ -23,6 +23,9 @@ Check both ends of a bar and both extremes of the lever travel.
 | Bar length / distance between end walls | 120.0 / 120.6 | — |
 | Keeper clearance above carriage | 0.4 | — |
 | Carriage stroke / deck pitch | 10 / 40 | — |
+| Pin shank / carriage socket | 5 × 5 / 5.6 × 5.6 | — |
+| Frame socket along / across stroke | 5.8 / 6.4 | — |
+| Pin engagement / lift to switch inputs | 4 / 5 | — |
 | Tooth height from bar seat / gap at SET | 39.2 / 0.8 | — |
 | Shaft / bearing width | 8.0 / 8.6 | — |
 | Cam clearance at SET / rise at READ | 1 / 22 | — |
@@ -30,7 +33,10 @@ Check both ends of a bar and both extremes of the lever travel.
 Lift each bar by hand and release it ten times. Watch for sticking,
 especially under an off-centre load. Mark a line across crank, shaft and
 cam to reveal slip. Put witness marks on each carriage at the two stops.
-Check that a selected lever stays seated when the follower rises.
+Lift each pin 5 mm, move the lever to the other stop and release the pin.
+Repeat in both directions. Check that the head rests flat after each
+change. Watch for a pin rising out of its seat or a carriage moving
+1 mm or more under load. Stop and record any failed engagement.
 
 ## Order of trials
 
@@ -46,7 +52,8 @@ cycle. Check for wear and loss of alignment before moving to the next build.
 3. **One bit.** Test 00, 01, 10 and 11, expecting 00, 01, 01 and 10
    in carry/sum order. Repeat 11 then 00 ten times to check release.
 4. **Four bits.** Use the table below. Repeat each case ten times without
-   changing the levers. Then alternate 15 + 15 and 0 + 0 for ten pairs.
+   changing the levers. Then alternate 15 + 15 and 0 + 0 for ten pairs,
+   reseating every pin at each change.
    If these pass, try the [full input table](../machines/add4/simulation.csv).
 
 | A | B | A3…A0 | B3…B0 | Expected S4…S0 | What to watch | Observed |
@@ -62,7 +69,7 @@ cycle. Check for wear and loss of alignment before moving to the next build.
 Copy one row per attempt. Measure travel from each stripe's own SET
 position. Read a high at or above 10 mm of rise. A stripe covering the
 tick is an ambiguous reading to investigate. Note the smallest high, largest
-low, residual lift, selector drift, operating force and any scuffing.
+low, residual lift, selector drift, pin lift, operating force and any scuffing.
 
 | Date / build | Inputs | Turn | Expected | Observed | Travel (mm) | Returned freely | Notes |
 |---|---|---:|---|---|---|---|---|
@@ -76,5 +83,5 @@ regenerate into a fresh directory, repeat the software checks and retest
 the smallest affected stack. Keep the failed measurements.
 
 Unresolved until a build exists are printed clearances, bridge sag,
-sliding friction, guide binding, gravity return, pivot drag, shaft bonding,
+sliding friction, guide binding, gravity return, pin fit, pivot drag, shaft bonding,
 frame stiffness and wear over repeated turns.
