@@ -103,9 +103,11 @@ def run(m, case, friction, reps, drag):
     return turns(m, [case]*reps, friction, drag)
 
 
-def turns(m, cases, friction, drag, select=None, *, convex_bars=False):
+def turns(m, cases, friction, drag, select=None, *, convex_bars=False, timestep=None):
     """Run on a single model, retaining all positions between revolutions."""
     model = model_for(m, cases[0], friction, drag, convex_bars)
+    if timestep is not None:
+        model.opt.timestep = timestep
     data = mj.MjData(model)
     mj.mj_forward(model, data)
     ids = [model.site(k).id for k in sorted(m.markers, key=m.markers.get)]

@@ -257,14 +257,23 @@ measure the effort a printed machine will require.
 ### Four-bit lever retention
 
 ```sh
+python tests/dynamics.py --friction .35 --pivot-drag .12 --reports build/moving-levers machines/add4
 python tests/dynamics.py --focused --cycles 10 --friction .35 --pivot-drag .12 --reports build/endurance machines/add4
 ```
 
-All eight levers, carriages and pins can move in this run. Each row
-summarises ten consecutive turns at one setting, with no reset of the
-model between turns. [All 50 readings](dynamics/add4-moving.csv) matched
-the expected flags. Drift is the largest departure from an initial stop
-at any point in a turn, across all eight selectors.
+All eight levers, carriages and pins can move. The [full run](dynamics/add4-moving.csv)
+started a new model at each of the 256 settings. It repeated five settings
+for three turns each, giving **266 correct results**. The lowest raised
+stripe travelled 13.259 mm on 11 + 13. No carriage moved more than
+0.7306 mm from its selected stop. Peak pin lift was 0.4493 mm. Contact
+penetration stayed at or below 0.0794 mm and reset error at or below
+0.0009 mm.
+
+The [endurance run](dynamics/add4-endurance.csv) kept the model running
+for ten consecutive turns at each of the five settings below. All 50
+readings matched the expected flags. The first three turns per setting
+match the corresponding full-run rows exactly. Drift is the largest
+departure from a stop at any point in a turn, across all eight selectors.
 
 | A + B | Flags S4…S0 | Smallest high | Peak selector drift | Peak pin lift |
 |---|---|---:|---:|---:|
@@ -273,6 +282,31 @@ at any point in a turn, across all eight selectors.
 | 15 + 1 | `10000` | 14.197 mm | 0.7063 mm | 0.1864 mm |
 | 15 + 15 | `11110` | 13.650 mm | 0.7073 mm | 0.0846 mm |
 | 14 + 15 | `11101` | 13.329 mm | 0.7399 mm | 0.4252 mm |
+
+#### Solver warnings on return
+
+MuJoCo reported `Linesearch objective is not convex` twice at the 0.5 ms
+step. Replaying those inputs located both warnings after READ, at 255.44°
+for 3 + 12 and 301.82° for 11 + 0. Both turns passed the motion limits.
+At 0.25 ms and 0.125 ms neither warning recurred. The five flags still
+read 01111 and 01011 respectively. The exact heights vary with step size.
+
+To repeat the finer steps, print the input pair, step in seconds, result
+and S0 through S4 travel in millimetres.
+
+```sh
+PYTHONPATH=tests python - <<'PY'
+from pathlib import Path
+from dynamics import Machine, turns
+m = Machine(Path('machines/add4'))
+for case in m.cases:
+    pair = (int(case['a']), int(case['b']))
+    if pair in {(3, 12), (11, 0)}:
+        for dt in (.00025, .000125):
+            row = next(turns(m, [case], .35, .12, timestep=dt))
+            print(pair, dt, row[1], *row[2:7])
+PY
+```
 
 ### Negative control without the pins
 

@@ -89,7 +89,8 @@ def verify(tmp):
         contact_report(out)
         if name == 'add4':
             contact_report(out, '-friction-035', focused=True)
-            contact_report(out, '-moving', focused=True, cycles=10)
+            contact_report(out, '-moving')
+            contact_report(out, '-endurance', focused=True, cycles=10)
         elif name in ('chain', 'add1'):
             contact_report(out, '-moving', cycles=10)
         plan = ET.parse(out/'plan.svg')

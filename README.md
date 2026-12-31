@@ -7,11 +7,12 @@ run this from the repository root. Choose a new or empty output directory.
 blood run -- examples/add4.gm build/add4
 ```
 
-**256 of 256 sums passed** in the [gate network](machines/add4/simulation.csv),
-the [STL motion check](validation/motion/add4.csv) and a [contact simulation
-with the selectors held at their stops](validation/dynamics/add4.csv).
-The last test ran 266 crank turns, including repeats. With the levers
-free to move, [five settings passed ten turns each](validation/README.md#four-bit-lever-retention).
+**256 of 256 sums passed** in the [gate network](machines/add4/simulation.csv)
+and the [STL motion check](validation/motion/add4.csv). Two contact
+simulations also produced every sum correctly, each over 266 crank turns.
+One [held the selectors at their stops](validation/dynamics/add4.csv).
+The other [let the levers, carriages and pins move](validation/README.md#four-bit-lever-retention).
+Five settings also passed [ten turns each](validation/dynamics/add4-endurance.csv).
 A [continuous simulation](validation/dynamics/switching.txt) lifted pins,
 moved levers and turned the crank through the four examples below, then
 returned to zero.
