@@ -71,6 +71,45 @@ def contact_report(out, suffix='', focused=False, cycles=3):
     assert not expected, (report, len(expected))
 
 
+def switching_report(out):
+    """Replay the recorded lever flips and read the stripes without a physics engine."""
+    width = 4 if out.name == 'add4' else 1
+    targets = {(int(r['a']), int(r['b'])) for r in rows(out/'simulation.csv')}
+    first = [(7, 5), (15, 1), (15, 15)] if width == 4 else [(1, 0), (1, 1), (0, 1)]
+    start = [(0, 0), *first, (0, 0)] + [max(targets), (0, 0)]*10
+    path = Path('validation/dynamics')/f'{out.name}-sweep.txt'
+    log = iter(path.read_text().splitlines())
+    assert next(log).split()[0] == out.name and next(log).startswith('Convex bars')
+    levers, pairs = [0, 0], []
+    moves = 0
+    for line in log:
+        f = line.split()
+        if f[0].startswith('L'):
+            d, state = int(f[0][1:]), int(f[2])
+            assert 0 <= d < 2*width
+            levers[d % 2] ^= 1 << (d//2)
+            assert (levers[d % 2] >> (d//2)) & 1 == state
+            assert abs(float(f[4])-10*state) < .25 and abs(float(f[8])) < .25
+            assert 0 <= float(f[-2]) < .25
+            moves += 1
+            continue
+        a, b = levers
+        assert f[:9] == f'Turn {len(pairs)+1} {a} + {b} = {a+b} flags {a+b:0{width+1}b}'.split()
+        assert 0 <= float(f[10]) < 1 and 0 <= float(f[14]) < 1
+        data = next(log).split()
+        assert data[0] == 'travel' and data[width+2] == 'reset'
+        travel = list(map(float, data[1:width+2]))
+        assert all(math.isfinite(z) for z in travel)
+        assert sum(1 << i for i, z in enumerate(travel) if z >= 10) == a+b
+        assert 0 <= float(data[-4]) < .25 and 0 <= float(data[-1]) < .25
+        pairs.append((a, b))
+    assert pairs[:25] == start and pairs[-1] == (0, 0)
+    assert moves == (434 if width == 4 else 44)
+    assert len(pairs) == (281 if width == 4 else 25)
+    if width == 4:
+        assert set(pairs[25:]) == targets
+
+
 def verify(tmp):
     printer_checks(tmp/'mock.gcode')
     site = Path('site')
@@ -93,6 +132,8 @@ def verify(tmp):
             contact_report(out, '-endurance', focused=True, cycles=10)
         elif name in ('chain', 'add1'):
             contact_report(out, '-moving', cycles=10)
+        if name in ('add1', 'add4'):
+            switching_report(out)
         plan = ET.parse(out/'plan.svg')
         for r in rows(out/'assembly.csv'):
             if r['id'].startswith('R'):

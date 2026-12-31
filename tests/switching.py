@@ -1,6 +1,6 @@
 """Change the inputs by lifting pins and turning levers while the crank is parked."""
 
-import sys
+import argparse
 from pathlib import Path
 
 import mujoco as mj
@@ -49,7 +49,7 @@ def select(m, model, data, case):
     return np.array(stops)
 
 
-def trial(path):
+def trial(path, sweep=False):
     m = Machine(path)
     assert path.name in ('add1', 'add4') and m.inputs.keys() == m.pins.keys()
     if path.name == 'add4':
@@ -57,15 +57,32 @@ def trial(path):
     else:
         pairs = [(0, 0), (1, 0), (1, 1), (0, 1), (0, 0)]
     source = {(int(r['a']), int(r['b'])): r for r in m.cases}
+    if sweep:
+        # Alternate all levers ten times, then visit the four-bit settings in Gray order.
+        pairs += [max(source), (0, 0)] * 10
+        if path.name == 'add4':
+            for n in range(1, 257):
+                k = n % 256
+                pairs.append(divmod(k ^ (k >> 1), 16))
+        assert set(pairs) == source.keys() and pairs[-1] == (0, 0)
     cases = [source[key] for key in pairs]
     print(f'{path.name}   friction 0.35   pivot drag 0.12 N m   no reinitialisation')
-    for (a, b), row in zip(pairs, turns(m, cases, .35, .12, select), strict=True):
+    if sweep:
+        print('Convex bars    S0 first    all distances in mm')
+    for (a, b), row in zip(pairs, turns(m, cases, .35, .12, select, convex_bars=sweep), strict=True):
         cycle, result = row[:2]
         assert result == a+b
         print(f'Turn {cycle}   {a} + {b} = {result}   flags {result:0{len(m.markers)}b}'
               f'   drift {row[-2]:.4f} mm   pin lift {row[-1]:.4f} mm')
+        if sweep:
+            heights = ' '.join(f'{v:.3f}' for v in row[2:2+len(m.markers)])
+            print(f'  travel {heights}   reset {row[-7]:.4f}   peak penetration {row[-4]:.4f}')
 
 
 if __name__ == '__main__':
-    for folder in sys.argv[1:] or ['machines/add1', 'machines/add4']:
-        trial(Path(folder))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--sweep', action='store_true', help='alternate extremes and visit all four-bit settings')
+    parser.add_argument('machines', type=Path, nargs='*', default=[Path('machines/add1'), Path('machines/add4')])
+    args = parser.parse_args()
+    for folder in args.machines:
+        trial(folder, args.sweep)

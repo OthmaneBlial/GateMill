@@ -7,15 +7,12 @@ run this from the repository root. Choose a new or empty output directory.
 blood run -- examples/add4.gm build/add4
 ```
 
-**256 of 256 sums passed** in the [gate network](machines/add4/simulation.csv)
-and the [STL motion check](validation/motion/add4.csv). Two contact
-simulations also produced every sum correctly, each over 266 crank turns.
-One [held the selectors at their stops](validation/dynamics/add4.csv).
-The other [let the levers, carriages and pins move](validation/README.md#four-bit-lever-retention).
-Five settings also passed [ten turns each](validation/dynamics/add4-endurance.csv).
-A [continuous simulation](validation/dynamics/switching.txt) lifted pins,
-moved levers and turned the crank through the four examples below, then
-returned to zero.
+**256 of 256 sums passed** in the [gate network](machines/add4/simulation.csv),
+the [STL motion check](validation/motion/add4.csv) and a [continuous
+contact simulation](validation/README.md#changing-settings-between-turns).
+The simulated machine completed **281 crank turns and 434 lever changes**
+without restarting. The flags read 12 for 7 + 5, 16 for 15 + 1 and 30
+for 15 + 15. Five settings also passed [ten consecutive turns each](validation/README.md#four-bit-lever-retention).
 
 The [printer mock](validation/printing/add4.csv) replayed slicer paths for
 21 distinct models covering 102 parts. **No machine has been printed or

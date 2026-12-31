@@ -27,8 +27,10 @@ hardware clearances and consistency with the slicer receipts. It also
 checks the stored model readings against the generated reference and
 verifies that the compiler refuses to overwrite a populated directory.
 The [workflow](../.github/workflows/verify.yml) runs these checks on Linux,
-repeats the contact simulations for the three smaller machines and moves
-the pins and levers on the one-bit stack.
+repeats the contact simulations for the three smaller machines and drives
+both switching sequences on the one-bit stack. For the long four-bit run,
+CI replays the saved lever changes and decodes each sum from its five
+heights. Use `--sweep` below to rerun the full contact simulation.
 
 The [web simulator](../site) reads the same flag heights as the motion
 check. The test compares its data, PDF and all four ZIP kits with the
@@ -167,6 +169,8 @@ It gave 0.000219 mm. The test compares all eight corners on each of
 
 Repeating that one turn from the saved state with convex blocks at
 the original 0.5 ms timestep gave 13, a peak penetration of 0.0421 mm
+and 0.0006 mm of reset error. Starting the [whole sequence](dynamics/add4-sweep.txt)
+with convex blocks gave 13 on turn 69, with 0.0441 mm of peak penetration
 and 0.0006 mm of reset error. The STLs and the 0.25 mm failure threshold
 are unchanged. The fixed and moving selector CSVs use the box model.
 
@@ -253,6 +257,32 @@ took the machine from 0 + 0 through 7 + 5, 15 + 1 and 15 + 15 and
 back to 0 + 0. The flags read **0, 12, 16, 30, 0**. Peak drift during
 these five crank turns was 0.7127 mm. The assumed hand forces do not
 measure the effort a printed machine will require.
+
+#### Continuous sweep
+
+```sh
+python -u tests/switching.py --sweep machines/add1 machines/add4
+```
+
+These runs use the [convex bar contacts](#a-bar-against-its-end-wall).
+Each starts with the five turns above, then alternates both inputs
+between maximum and zero for ten pairs. The four-bit model continues
+without reinitialising. The last 256 turns visit every input pair in
+Gray code order, changing just one lever each time and finishing at
+0 + 0. Each change includes lifting and reseating the pin. The four-bit
+test can take several hours.
+
+| Model | Correct turns | Lever changes | Smallest high | Largest low | Peak drift | Peak pin lift |
+|---|---:|---:|---:|---:|---:|---:|
+| [One bit](dynamics/add1-sweep.txt) | 25/25 | 44 | 20.273 mm | 0.002 mm | 0.7043 mm | 0.0073 mm |
+| [Four bits](dynamics/add4-sweep.txt) | 281/281 | 434 | 13.168 mm | 0.002 mm | 0.7355 mm | 0.4168 mm |
+
+Drift and pin lift are maxima during cranking. The four-bit run's
+smallest high was S3 on 13 + 12, 3.168 mm above the threshold. Peak
+contact penetration was 0.1435 mm during a lever change and 0.0653 mm
+during cranking. The largest reset error was 0.0018 mm. Neither sweep
+emitted a solver warning. In the logs, `flags` lists the most significant
+bit first and `travel` lists S0 first. Values are rounded for display.
 
 ### Four-bit lever retention
 
